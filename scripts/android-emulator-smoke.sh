@@ -34,21 +34,28 @@ sleep 35
 adb exec-out screencap -p > "$evidence_dir/launch.png"
 adb logcat -d -t 300 > "$evidence_dir/logcat.txt"
 adb shell pidof com.lifemuseum.phase0
+for attempt in 1 2 3 4; do
+  adb shell uiautomator dump /sdcard/lifemuseum-window.xml
+  adb pull /sdcard/lifemuseum-window.xml "$evidence_dir/window.xml"
+  if grep -q 'text="Wait"' "$evidence_dir/window.xml"; then
+    tap_text "$evidence_dir/window.xml" Wait
+    sleep 4
+    continue
+  fi
+  if grep -q 'text="Continue"' "$evidence_dir/window.xml"; then
+    tap_text "$evidence_dir/window.xml" Continue
+    sleep 4
+    continue
+  fi
+  if grep -q 'content-desc="Close"' "$evidence_dir/window.xml"; then
+    tap_text "$evidence_dir/window.xml" Close
+    sleep 4
+    continue
+  fi
+  break
+done
 adb shell uiautomator dump /sdcard/lifemuseum-window.xml
 adb pull /sdcard/lifemuseum-window.xml "$evidence_dir/window.xml"
-
-if grep -q 'text="Continue"' "$evidence_dir/window.xml"; then
-  tap_text "$evidence_dir/window.xml" Continue
-  sleep 5
-  adb shell uiautomator dump /sdcard/lifemuseum-window.xml
-  adb pull /sdcard/lifemuseum-window.xml "$evidence_dir/window.xml"
-fi
-if grep -q 'content-desc="Close"' "$evidence_dir/window.xml"; then
-  tap_text "$evidence_dir/window.xml" Close
-  sleep 3
-  adb shell uiautomator dump /sdcard/lifemuseum-window.xml
-  adb pull /sdcard/lifemuseum-window.xml "$evidence_dir/window.xml"
-fi
 adb exec-out screencap -p > "$evidence_dir/launch.png"
 
 grep -q 'LifeMuseum / 人生博物馆' "$evidence_dir/window.xml"
