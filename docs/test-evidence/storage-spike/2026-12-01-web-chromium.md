@@ -12,7 +12,7 @@
 | W-003 | 调用 `persisted()`，再请求 `persist()` | 初始 `false`；请求未获授予，页面明确提示不保证永久保存 | CONDITIONAL |
 | 事务故障注入 | 事务内写入后注入异常 | 回滚探针返回通过，原有记录仍为 1 条 | PASS（不等于 W-012 强杀迁移测试） |
 
-Node 内存 PGlite 单测也验证了 Unicode round-trip、事务回滚和空记录校验。该页为开发实验页，不是正式 Web LocalStore。尚未完成 Firefox 完整矩阵、Safari、多标签、配额填满、导出、恢复、强杀、跨端迁移等矩阵，因此 **Web Storage Gate 仍为 NOT TESTED**。PGlite IndexedDB VFS 为当前候选；不以单项重开成功宣布跨浏览器可靠。
+Node 内存 PGlite 单测也验证了 Unicode round-trip、事务回滚和空记录校验。该页为开发实验页，不是正式 Web LocalStore。尚未完成 Firefox 完整矩阵、Safari、多标签、配额填满、导出、恢复、强杀、跨端迁移等矩阵，因此 **Web Storage Gate 仍为 INCOMPLETE**。PGlite IndexedDB VFS 为当前候选；不以单项重开成功宣布跨浏览器可靠。
 
 ## Firefox 补充实验
 
