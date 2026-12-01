@@ -71,6 +71,24 @@ jobs:
             adb shell pidof com.lifemuseum.phase0
             adb shell uiautomator dump /sdcard/lifemuseum-window.xml
             adb pull /sdcard/lifemuseum-window.xml "$RUNNER_TEMP/lifemuseum-emulator/window.xml"
+            if grep -q 'text="Continue"' "$RUNNER_TEMP/lifemuseum-emulator/window.xml"; then
+              python3 - <<'PY'
+            import os
+            import re
+            from pathlib import Path
+            from xml.etree import ElementTree
+            path = Path(os.environ['RUNNER_TEMP'], 'lifemuseum-emulator')
+            root = ElementTree.parse(path / 'window.xml').getroot()
+            button = next(node for node in root.iter('node') if node.attrib.get('text') == 'Continue')
+            x1, y1, x2, y2 = map(int, re.findall(r'\d+', button.attrib['bounds']))
+            (path / 'tap.txt').write_text(f'{(x1+x2)//2} {(y1+y2)//2}')
+            PY
+              adb shell input tap $(cat "$RUNNER_TEMP/lifemuseum-emulator/tap.txt")
+              sleep 5
+              adb shell uiautomator dump /sdcard/lifemuseum-window.xml
+              adb pull /sdcard/lifemuseum-window.xml "$RUNNER_TEMP/lifemuseum-emulator/window.xml"
+              adb exec-out screencap -p > "$RUNNER_TEMP/lifemuseum-emulator/launch.png"
+            fi
             grep -q 'LifeMuseum / 人生博物馆' "$RUNNER_TEMP/lifemuseum-emulator/window.xml"
             adb shell am start -W -a android.intent.action.VIEW -d 'lifemuseum://storage-spike' com.lifemuseum.phase0
             sleep 8
@@ -78,14 +96,15 @@ jobs:
             adb pull /sdcard/lifemuseum-probe.xml "$RUNNER_TEMP/lifemuseum-emulator/probe-before.xml"
             grep -q '开始诊断' "$RUNNER_TEMP/lifemuseum-emulator/probe-before.xml"
             python3 - <<'PY'
+            import os
             import re
             from pathlib import Path
-            xml = Path(__import__('os').environ['RUNNER_TEMP'], 'lifemuseum-emulator', 'probe-before.xml').read_text()
-            match = re.search(r'text="开始诊断"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
-            if not match:
-                raise SystemExit('Probe button bounds not found')
-            x1, y1, x2, y2 = map(int, match.groups())
-            Path(__import__('os').environ['RUNNER_TEMP'], 'lifemuseum-emulator', 'tap.txt').write_text(f'{(x1+x2)//2} {(y1+y2)//2}')
+            from xml.etree import ElementTree
+            path = Path(os.environ['RUNNER_TEMP'], 'lifemuseum-emulator')
+            root = ElementTree.parse(path / 'probe-before.xml').getroot()
+            button = next(node for node in root.iter('node') if node.attrib.get('text') == '开始诊断')
+            x1, y1, x2, y2 = map(int, re.findall(r'\d+', button.attrib['bounds']))
+            (path / 'tap.txt').write_text(f'{(x1+x2)//2} {(y1+y2)//2}')
             PY
             adb shell input tap $(cat "$RUNNER_TEMP/lifemuseum-emulator/tap.txt")
             sleep 10
