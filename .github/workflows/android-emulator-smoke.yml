@@ -61,7 +61,7 @@ jobs:
           script: |
             adb install -r downloaded-apk/app-debug.apk
             adb reverse tcp:8081 tcp:8081
-            adb shell am start -W -a android.intent.action.VIEW -d 'lifemuseum://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&disableOnboarding=1&disableFab=1&disableAutoLaunch=1' com.lifemuseum.phase0
+            adb shell am start -W -a android.intent.action.VIEW -d 'lifemuseum://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081' com.lifemuseum.phase0
             sleep 35
             adb shell pidof com.lifemuseum.phase0
             mkdir -p "$RUNNER_TEMP/lifemuseum-emulator"
