@@ -42,8 +42,14 @@ if grep -q 'text="Continue"' "$evidence_dir/window.xml"; then
   sleep 5
   adb shell uiautomator dump /sdcard/lifemuseum-window.xml
   adb pull /sdcard/lifemuseum-window.xml "$evidence_dir/window.xml"
-  adb exec-out screencap -p > "$evidence_dir/launch.png"
 fi
+if grep -q 'content-desc="Close"' "$evidence_dir/window.xml"; then
+  tap_text "$evidence_dir/window.xml" Close
+  sleep 3
+  adb shell uiautomator dump /sdcard/lifemuseum-window.xml
+  adb pull /sdcard/lifemuseum-window.xml "$evidence_dir/window.xml"
+fi
+adb exec-out screencap -p > "$evidence_dir/launch.png"
 
 grep -q 'LifeMuseum / 人生博物馆' "$evidence_dir/window.xml"
 adb shell am start -W -a android.intent.action.VIEW -d \
