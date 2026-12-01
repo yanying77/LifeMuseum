@@ -30,6 +30,9 @@ async function openKeyedDatabase(dependencies: ProbeDependencies, hex: string): 
     if (!cipher?.cipher_version) throw new Error('SQLCipher is unavailable in this build');
     await db.execAsync(keyPragma(hex));
     await db.getFirstAsync<{ count: number }>('SELECT count(*) AS count FROM sqlite_master');
+    await db.execAsync('PRAGMA foreign_keys = ON');
+    const foreignKeys = await db.getFirstAsync<{ foreign_keys: number }>('PRAGMA foreign_keys');
+    if (foreignKeys?.foreign_keys !== 1) throw new Error('Foreign keys are unavailable in this connection');
     return { db, version: cipher.cipher_version };
   } catch (error) {
     await db.closeAsync();
@@ -49,7 +52,6 @@ export async function runSqlCipherProbe(dependencies: ProbeDependencies): Promis
 
   const first = await openKeyedDatabase(dependencies, hex);
   try {
-    await first.db.execAsync('PRAGMA foreign_keys = ON');
     await first.db.execAsync('PRAGMA journal_mode = WAL');
     await first.db.execAsync('CREATE TABLE IF NOT EXISTS sqlcipher_probe (id INTEGER PRIMARY KEY, value TEXT NOT NULL)');
     await first.db.execAsync("INSERT INTO sqlcipher_probe (id, value) VALUES (1, 'verified') ON CONFLICT(id) DO UPDATE SET value = excluded.value");

@@ -39,6 +39,7 @@ test('uses a secure random key and confirms the encrypted probe survives re-open
     open: async () => {
       opens++;
       let keyed = false;
+      let foreignKeysOn = false;
       return {
         getFirstAsync: async <T>(sql: string): Promise<T | null> => {
           events.push(sql);
@@ -47,12 +48,13 @@ test('uses a secure random key and confirms the encrypted probe survives re-open
           if (sql.includes('sqlite_master')) return { count: 1 } as T;
           if (sql.startsWith('SELECT value')) return (rowExists ? { value: 'verified' } : null) as T | null;
           if (sql.startsWith('SELECT COUNT')) return { count: rowExists ? 1 : 0 } as T;
-          if (sql === 'PRAGMA foreign_keys') return { foreign_keys: 1 } as T;
+          if (sql === 'PRAGMA foreign_keys') return { foreign_keys: foreignKeysOn ? 1 : 0 } as T;
           throw new Error('Unexpected query');
         },
         execAsync: async (sql: string) => {
           events.push(sql.startsWith('PRAGMA key') ? 'PRAGMA key [redacted]' : sql);
           if (sql.startsWith('PRAGMA key')) keyed = true;
+          if (sql === 'PRAGMA foreign_keys = ON') foreignKeysOn = true;
           if (sql.startsWith('INSERT INTO')) rowExists = true;
         },
         closeAsync: async () => {},
@@ -67,6 +69,7 @@ test('uses a secure random key and confirms the encrypted probe survives re-open
   assert.equal(report.reopened, true);
   assert.equal(report.rowCount, 1);
   assert.equal(report.foreignKeysEnabled, true);
+  assert.equal(events.filter((event) => event === 'PRAGMA foreign_keys = ON').length, 2);
   assert.equal(JSON.stringify(report).includes(storedKeys[0] ?? 'missing'), false);
   assert.equal(events[0], 'PRAGMA cipher_version');
 });
