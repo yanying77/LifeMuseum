@@ -17,6 +17,16 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.17.1
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install exact locked dependencies
+        run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v8
         with:
           name: lifemuseum-android-development-debug
@@ -28,6 +38,19 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Start Metro for the development client
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/lifemuseum-emulator"
+          (cd apps/mobile && CI=1 EXPO_NO_DEV_MENU=1 pnpm exec expo start --dev-client --localhost --port 8081 > "$RUNNER_TEMP/lifemuseum-emulator/metro.log" 2>&1) &
+          for attempt in $(seq 1 90); do
+            if curl --silent --fail http://127.0.0.1:8081/status | grep -q 'packager-status:running'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/lifemuseum-emulator/metro.log"
+          exit 1
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -37,15 +60,46 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r downloaded-apk/app-debug.apk
-            adb shell monkey -p com.lifemuseum.phase0 -c android.intent.category.LAUNCHER 1
-            sleep 15
+            adb reverse tcp:8081 tcp:8081
+            adb shell am start -W -a android.intent.action.VIEW -d 'lifemuseum://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&disableOnboarding=1&disableFab=1&disableAutoLaunch=1' com.lifemuseum.phase0
+            sleep 35
             adb shell pidof com.lifemuseum.phase0
             mkdir -p "$RUNNER_TEMP/lifemuseum-emulator"
             adb exec-out screencap -p > "$RUNNER_TEMP/lifemuseum-emulator/launch.png"
+            adb shell uiautomator dump /sdcard/lifemuseum-window.xml
+            adb pull /sdcard/lifemuseum-window.xml "$RUNNER_TEMP/lifemuseum-emulator/window.xml"
+            grep -q 'LifeMuseum / 人生博物馆' "$RUNNER_TEMP/lifemuseum-emulator/window.xml"
+            adb shell am start -W -a android.intent.action.VIEW -d 'lifemuseum://storage-spike' com.lifemuseum.phase0
+            sleep 8
+            adb shell uiautomator dump /sdcard/lifemuseum-probe.xml
+            adb pull /sdcard/lifemuseum-probe.xml "$RUNNER_TEMP/lifemuseum-emulator/probe-before.xml"
+            grep -q '开始诊断' "$RUNNER_TEMP/lifemuseum-emulator/probe-before.xml"
+            python3 - <<'PY'
+            import re
+            from pathlib import Path
+            xml = Path(__import__('os').environ['RUNNER_TEMP'], 'lifemuseum-emulator', 'probe-before.xml').read_text()
+            match = re.search(r'text="开始诊断"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+            if not match:
+                raise SystemExit('Probe button bounds not found')
+            x1, y1, x2, y2 = map(int, match.groups())
+            Path(__import__('os').environ['RUNNER_TEMP'], 'lifemuseum-emulator', 'tap.txt').write_text(f'{(x1+x2)//2} {(y1+y2)//2}')
+            PY
+            adb shell input tap $(cat "$RUNNER_TEMP/lifemuseum-emulator/tap.txt")
+            sleep 10
+            adb shell uiautomator dump /sdcard/lifemuseum-probe-result.xml
+            adb pull /sdcard/lifemuseum-probe-result.xml "$RUNNER_TEMP/lifemuseum-emulator/probe-after.xml"
+            adb exec-out screencap -p > "$RUNNER_TEMP/lifemuseum-emulator/probe-after.png"
+            grep -q '重开读取: 通过' "$RUNNER_TEMP/lifemuseum-emulator/probe-after.xml"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: lifemuseum-android-emulator-smoke
-          path: ${{ runner.temp }}/lifemuseum-emulator/launch.png
+          path: |
+            ${{ runner.temp }}/lifemuseum-emulator/launch.png
+            ${{ runner.temp }}/lifemuseum-emulator/probe-after.png
+            ${{ runner.temp }}/lifemuseum-emulator/window.xml
+            ${{ runner.temp }}/lifemuseum-emulator/probe-before.xml
+            ${{ runner.temp }}/lifemuseum-emulator/probe-after.xml
+            ${{ runner.temp }}/lifemuseum-emulator/metro.log
           if-no-files-found: warn
           retention-days: 7
