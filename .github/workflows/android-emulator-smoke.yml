@@ -26,7 +26,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - name: Install exact locked dependencies
-        run: pnpm install --frozen-lockfile
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @lifemuseum/design-tokens build
       - uses: actions/download-artifact@v8
         with:
           name: lifemuseum-android-development-debug
@@ -63,9 +65,10 @@ jobs:
             adb reverse tcp:8081 tcp:8081
             adb shell am start -W -a android.intent.action.VIEW -d 'lifemuseum://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081' com.lifemuseum.phase0
             sleep 35
-            adb shell pidof com.lifemuseum.phase0
             mkdir -p "$RUNNER_TEMP/lifemuseum-emulator"
             adb exec-out screencap -p > "$RUNNER_TEMP/lifemuseum-emulator/launch.png"
+            adb logcat -d -t 300 > "$RUNNER_TEMP/lifemuseum-emulator/logcat.txt"
+            adb shell pidof com.lifemuseum.phase0
             adb shell uiautomator dump /sdcard/lifemuseum-window.xml
             adb pull /sdcard/lifemuseum-window.xml "$RUNNER_TEMP/lifemuseum-emulator/window.xml"
             grep -q 'LifeMuseum / 人生博物馆' "$RUNNER_TEMP/lifemuseum-emulator/window.xml"
@@ -101,5 +104,6 @@ jobs:
             ${{ runner.temp }}/lifemuseum-emulator/probe-before.xml
             ${{ runner.temp }}/lifemuseum-emulator/probe-after.xml
             ${{ runner.temp }}/lifemuseum-emulator/metro.log
+            ${{ runner.temp }}/lifemuseum-emulator/logcat.txt
           if-no-files-found: warn
           retention-days: 7
