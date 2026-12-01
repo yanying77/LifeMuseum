@@ -17,12 +17,35 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.17.1
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install exact locked dependencies
+        run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v8
         with:
           name: lifemuseum-ios-simulator-development
           path: downloaded-app
           run-id: ${{ inputs.build_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Start Metro for the development client
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/lifemuseum-ios-smoke"
+          (cd apps/mobile && CI=1 EXPO_UNSTABLE_HEADLESS=1 EXPO_NO_DEV_MENU=1 pnpm exec expo start --dev-client --lan --port 8081 > "$RUNNER_TEMP/lifemuseum-ios-smoke/metro.log" 2>&1) &
+          for attempt in $(seq 1 90); do
+            if curl --silent --fail http://127.0.0.1:8081/status | grep -q 'packager-status:running'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/lifemuseum-ios-smoke/metro.log"
+          exit 1
       - name: Install and launch in iPhone simulator
         shell: bash
         run: |
@@ -35,13 +58,15 @@ jobs:
           xcrun simctl boot "$simulator" || true
           xcrun simctl bootstatus "$simulator" -b
           xcrun simctl install "$simulator" "$app"
-          xcrun simctl launch "$simulator" com.lifemuseum.phase0
-          sleep 15
+          xcrun simctl openurl "$simulator" 'lifemuseum://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&disableOnboarding=1&disableFab=1&disableAutoLaunch=1'
+          sleep 40
           xcrun simctl io "$simulator" screenshot "$RUNNER_TEMP/lifemuseum-ios-smoke/launch.png"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: lifemuseum-ios-simulator-smoke
-          path: ${{ runner.temp }}/lifemuseum-ios-smoke/launch.png
+          path: |
+            ${{ runner.temp }}/lifemuseum-ios-smoke/launch.png
+            ${{ runner.temp }}/lifemuseum-ios-smoke/metro.log
           if-no-files-found: warn
           retention-days: 7
