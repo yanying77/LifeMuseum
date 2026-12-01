@@ -9,24 +9,25 @@
     "ios": "expo run:ios",
     "build": "expo export --platform android",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "tsx --test src/*.test.ts"
+    "test": "tsx --test src/*.test.ts src/storage/*.test.ts"
   },
   "dependencies": {
-    "@lifemuseum/domain": "workspace:*",
     "@lifemuseum/contracts": "workspace:*",
     "@lifemuseum/design-tokens": "workspace:*",
+    "@lifemuseum/domain": "workspace:*",
     "expo": "57.0.22",
-    "expo-router": "57.0.21",
-    "expo-sqlite": "57.0.3",
+    "expo-crypto": "57.0.4",
     "expo-dev-client": "57.0.19",
+    "expo-router": "57.0.21",
     "expo-secure-store": "57.0.4",
+    "expo-sqlite": "57.0.3",
     "expo-status-bar": "57.0.1",
     "expo-system-ui": "57.0.4",
     "react": "19.2.3",
     "react-native": "0.86.3"
   },
   "devDependencies": {
-    "@types/react": "19.2.14",
-    "@react-native/metro-config": "0.86.3"
+    "@react-native/metro-config": "0.86.3",
+    "@types/react": "19.2.14"
   }
 }

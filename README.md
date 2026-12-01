@@ -30,6 +30,8 @@
 
 本仓库尚不能凭配置文件宣称 SQLCipher Gate PASS。真实二进制、安装、`PRAGMA cipher_version`、密钥生命周期、迁移、备份和恢复仍需 EAS/本地构建与真机测试。详细状态见 [Development Build 证据](./docs/test-evidence/development-build/README.md)。
 
+开发诊断页：Web `/storage-spike` 验证独立的 PGlite IndexedDB 测试库；Mobile 开发模式首页的“本地加密”入口验证独立 SQLCipher 测试库。它们不保存正式 Museum 内容；当前实测范围见 [Web Spike](./docs/test-evidence/storage-spike/2026-12-01-web-chromium.md) 与 [Mobile 准备状态](./docs/test-evidence/storage-spike/2026-12-01-mobile-probe-prep.md)。
+
 ## 安全边界
 
 不在 `.env` 或源代码中保存 SQLCipher key。Mobile 真机验证需使用 Keychain/Keystore 生成并保管随机 key。Web 浏览器 LocalStore 安全性不等同原生设备。Phase 0 禁用云同步、社交和 AI。

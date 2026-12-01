@@ -20,6 +20,7 @@ export default function Home() {
         <Link href="/cinema" accessibilityLabel="进入影视馆" style={[styles.link, { color: palette.color.action }]}>进入展厅 ↗</Link>
       </View>
       <Text style={[styles.footer, { color: palette.color.muted }]}>先验证本地数据库、加密与备份。完整记录体验将在 Sprint 01 开放。</Text>
+      {__DEV__ && <Link href="/storage-spike" style={[styles.link, { color: palette.color.action }]}>开发诊断：本地加密 ↗</Link>}
     </ScrollView>
   );
 }

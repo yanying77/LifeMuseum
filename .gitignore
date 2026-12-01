@@ -21,3 +21,4 @@ apps/mobile/ios/
 .worktrees/
 .DS_Store
 test-results/
+.playwright-cli/
