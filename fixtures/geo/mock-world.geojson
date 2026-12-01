@@ -1,0 +1,10 @@
+{
+  "type": "FeatureCollection",
+  "name": "LifeMuseum synthetic geography fixture",
+  "features": [
+    { "type": "Feature", "properties": { "id": "mock-country-a", "name": "测试国甲", "level": "country", "parentId": null, "source": "synthetic" }, "geometry": { "type": "Polygon", "coordinates": [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]] } },
+    { "type": "Feature", "properties": { "id": "mock-province-a1", "name": "测试省甲一", "level": "province", "parentId": "mock-country-a", "source": "synthetic" }, "geometry": { "type": "Polygon", "coordinates": [[[0, 0], [5, 0], [5, 10], [0, 10], [0, 0]]] } },
+    { "type": "Feature", "properties": { "id": "mock-city-a11", "name": "测试城甲一一", "level": "city", "parentId": "mock-province-a1", "source": "synthetic" }, "geometry": { "type": "Polygon", "coordinates": [[[0, 0], [2, 0], [2, 3], [0, 3], [0, 0]]] } },
+    { "type": "Feature", "properties": { "id": "mock-country-b", "name": "测试国乙", "level": "country", "parentId": null, "source": "synthetic" }, "geometry": { "type": "Polygon", "coordinates": [[[12, 0], [20, 0], [20, 10], [12, 10], [12, 0]]] } }
+  ]
+}
