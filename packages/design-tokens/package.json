@@ -1,0 +1,15 @@
+{
+  "name": "@lifemuseum/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./web": "./dist/tokens.css",
+    "./native": "./dist/native.ts"
+  },
+  "scripts": {
+    "build": "node scripts/build-tokens.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test scripts/*.test.mjs"
+  }
+}

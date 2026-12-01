@@ -1,0 +1,18 @@
+{
+  "name": "@lifemuseum/web",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": { "dev": "next dev", "build": "node ../../scripts/build-web.mjs", "typecheck": "tsc -p tsconfig.json", "test": "tsx --test src/*.test.tsx" },
+  "dependencies": {
+    "@lifemuseum/domain": "workspace:*",
+    "@lifemuseum/contracts": "workspace:*",
+    "@lifemuseum/design-tokens": "workspace:*",
+    "next": "16.3.3",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.7"
+  }
+}

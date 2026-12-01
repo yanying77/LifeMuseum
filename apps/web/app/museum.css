@@ -1,0 +1,52 @@
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--lm-color-canvas); color: var(--lm-color-text); font-family: var(--lm-font-body); }
+a { color: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--lm-color-focus); outline-offset: 4px; }
+.skip { position: absolute; left: -100vw; top: 8px; z-index: 5; padding: var(--lm-space-gap); background: var(--lm-color-surface); }
+.skip:focus { left: 16px; }
+.site-header, .site-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--lm-space-gap); margin: auto; padding: 28px max(5vw, 24px); max-width: 1440px; }
+.site-header { border-bottom: 1px solid var(--lm-color-border); }
+.wordmark { font-family: var(--lm-font-display); font-size: .94rem; font-weight: 600; letter-spacing: -.035em; }
+.wordmark span { color: var(--lm-color-cinema); margin: 0 .4em; }
+.site-navigation { display: flex; gap: 28px; align-items: center; margin-left: auto; }
+.site-navigation a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-size: .8rem; color: var(--lm-color-muted); }
+.site-navigation a[aria-current="page"] { color: var(--lm-color-action); }
+.site-navigation a:hover { color: var(--lm-color-action); }
+.build-note, .section-kicker, .section-count, .site-footer { font-size: .68rem; letter-spacing: .18em; color: var(--lm-color-muted); }
+.museum-page { max-width: 1312px; margin: auto; padding: 0 max(5vw, 24px) 80px; }
+.hero { position: relative; min-height: 590px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; padding: 82px 29% 90px 3%; border-bottom: 1px solid var(--lm-color-border); }
+.eyebrow { display: flex; align-items: center; gap: 12px; color: var(--lm-color-action); font-size: .78rem; letter-spacing: .18em; }
+.eyebrow-line { width: 32px; height: 1px; background: currentColor; }
+.hero h1, .cinema-bootstrap h1 { font-family: var(--lm-font-display); font-size: clamp(3.8rem, 7.8vw, 8.2rem); line-height: 1.18; letter-spacing: -.075em; font-weight: 500; margin: 32px 0 22px; }
+.hero h1 em { font-style: normal; color: var(--lm-color-action); }
+.hero-copy { max-width: 510px; color: var(--lm-color-muted); font-size: clamp(1rem, 1.25vw, 1.13rem); line-height: 1.9; }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; font-size: .72rem; letter-spacing: .08em; color: var(--lm-color-muted); }
+.hero-sigil { position: absolute; right: 5%; top: 50%; transform: translateY(-50%) rotate(-9deg); display: grid; place-items: center; width: clamp(210px, 27vw, 365px); aspect-ratio: 1; border: 1px solid var(--lm-color-border); border-radius: 50%; box-shadow: 0 0 0 24px var(--lm-color-surface), 0 0 0 25px var(--lm-color-border); }
+.hero-sigil::before { content: ''; position: absolute; inset: 18%; border: 1px solid var(--lm-color-border); border-radius: 50%; }
+.hero-sigil span { font-family: var(--lm-font-display); line-height: 1.5; font-size: clamp(1.6rem, 3vw, 3.2rem); letter-spacing: .18em; text-align: center; color: var(--lm-color-cinema); }
+.halls { padding: 86px 0 64px; }
+.section-heading { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; }
+.section-heading h2 { font-family: var(--lm-font-display); font-size: clamp(2rem, 3.5vw, 3.2rem); font-weight: 500; letter-spacing: -.06em; margin: 12px 0 0; }
+.hall-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+.hall-card { min-height: 295px; display: flex; flex-direction: column; justify-content: space-between; background: var(--lm-component-card-background); border: 1px solid var(--lm-color-border); border-radius: var(--lm-component-card-radius); padding: var(--lm-component-card-padding); transition: transform 220ms ease, border-color 220ms ease; }
+.hall-card:hover { transform: translateY(-3px); border-color: var(--lm-color-cinema); }
+.hall-index { font-family: var(--lm-font-display); font-size: .94rem; color: var(--lm-color-cinema); }
+.hall-content h3 { font-family: var(--lm-font-display); font-size: 1.7rem; font-weight: 500; margin: 0 0 10px; }
+.hall-content p { color: var(--lm-color-muted); line-height: 1.7; font-size: .93rem; margin: 0 0 20px; }
+.hall-status { font-size: .7rem; letter-spacing: .1em; color: var(--lm-color-cinema); }
+.hall-link { align-self: flex-end; display: inline-flex; align-items: center; gap: 20px; min-height: 44px; text-decoration: none; color: var(--lm-color-action); font-size: .84rem; }
+.hall-link:hover { text-decoration: underline; }
+.hall-unavailable { align-self: flex-end; display: inline-flex; align-items: center; min-height: 44px; font-size: .76rem; color: var(--lm-color-muted); }
+.local-note { display: flex; align-items: flex-start; gap: 18px; border-top: 1px solid var(--lm-color-border); padding-top: 26px; max-width: 850px; color: var(--lm-color-muted); line-height: 1.8; font-size: .82rem; }
+.local-note p { margin: 0; }
+.note-icon { color: var(--lm-color-cinema); font-size: 1.2rem; }
+.site-footer { border-top: 1px solid var(--lm-color-border); }
+.cinema-bootstrap { min-height: 70vh; padding-top: 130px; }
+.cinema-bootstrap h1 { font-size: clamp(3.2rem, 7vw, 6.5rem); }
+.cinema-bootstrap p { max-width: 620px; line-height: 1.8; color: var(--lm-color-muted); }
+.back-link { display: inline-flex; min-height: 44px; align-items: center; margin-top: 28px; color: var(--lm-color-action); }
+@media (max-width: 900px) { .hero { min-height: 560px; padding: 70px 15% 90px 0; } .hero-sigil { opacity: .15; right: -5%; } .hall-grid { grid-template-columns: 1fr; } .hall-card { min-height: 220px; } }
+@media (max-width: 600px) { .build-note { display: none; } .site-navigation { gap: 12px; } .site-navigation a { font-size: .7rem; } .hero { min-height: 570px; padding-right: 0; } .hero h1 { font-size: clamp(3.5rem, 15vw, 5.5rem); } .hero-sigil { width: 250px; right: -120px; } .hero-meta { font-size: .67rem; } .halls { padding-top: 68px; } .site-footer span:last-child { display: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hall-card { transition: none; } .hall-card:hover { transform: none; } }

@@ -1,0 +1,121 @@
+name: Phase 0 CI
+
+on:
+  pull_request:
+  push:
+    branches: [sprint00, main]
+  workflow_dispatch:
+
+jobs:
+  workspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.17.1
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install exact locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Domain, Web, API and native-config gate
+        run: pnpm verify
+      - name: Verify Android project generation
+        run: pnpm --filter @lifemuseum/mobile exec expo prebuild --platform android --no-install
+
+  ios-project:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.17.1
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify iOS project generation without signing
+        run: pnpm --filter @lifemuseum/mobile exec expo prebuild --platform ios --no-install
+
+  android-apk:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.17.1
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - name: Install SDK versions required by React Native 0.86
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:native
+      - run: pnpm --filter @lifemuseum/mobile exec expo prebuild --platform android --no-install
+      - name: Compile development client with SQLCipher
+        run: cd apps/mobile/android && chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon
+      - name: Report binary SHA-256
+        run: sha256sum apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: lifemuseum-android-development-debug
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  ios-simulator:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.17.1
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:native
+      - run: pnpm --filter @lifemuseum/mobile exec expo prebuild --platform ios --no-install
+      - name: Install iOS native dependencies
+        run: cd apps/mobile/ios && pod install
+      - name: Compile unsigned iOS simulator development client
+        shell: bash
+        run: |
+          workspace=$(find apps/mobile/ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          scheme_file=$(find apps/mobile/ios -path '*/xcshareddata/xcschemes/*.xcscheme' -print -quit)
+          test -n "$workspace" && test -n "$scheme_file"
+          scheme=$(basename "$scheme_file" .xcscheme)
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/lifemuseum-xcode" CODE_SIGNING_ALLOWED=NO build
+      - name: Archive simulator app and report SHA-256
+        shell: bash
+        run: |
+          app=$(find "$RUNNER_TEMP/lifemuseum-xcode/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$app"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/lifemuseum-ios-simulator-development.zip"
+          shasum -a 256 "$RUNNER_TEMP/lifemuseum-ios-simulator-development.zip"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: lifemuseum-ios-simulator-development
+          path: ${{ runner.temp }}/lifemuseum-ios-simulator-development.zip
+          if-no-files-found: error
+          retention-days: 7

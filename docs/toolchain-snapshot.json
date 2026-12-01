@@ -1,0 +1,15 @@
+{
+  "capturedAt": "2026-09-15",
+  "node": "24.21.0",
+  "pnpm": "10.17.1",
+  "typescript": "6.0.3",
+  "expo": "57.0.22",
+  "reactNative": "0.86.3",
+  "expoSQLite": "57.0.3",
+  "next": "16.3.3",
+  "fastify": "5.12.4",
+  "sqlcipherRuntime": "not-yet-tested",
+  "nativeBuildStatus": "not-yet-built",
+  "nodeArchiveSha256": "158f7685b44de51f6c0df1d153526cbcd3e1bc739a8dfc607721cef75de9e541",
+  "lockfileSha256": "cd3556890d5bc5129e670ee3d83f8fcf1be98477af6a37e2762adc9ef3fef317"
+}

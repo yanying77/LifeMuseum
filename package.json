@@ -1,0 +1,28 @@
+{
+  "name": "lifemuseum",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.17.1",
+  "engines": { "node": ">=24.21.0 <25", "pnpm": "10.17.1" },
+  "scripts": {
+    "check:workspace": "node scripts/check-workspace.mjs",
+    "check:native": "tsx scripts/check-native-config.ts",
+    "lint": "eslint apps packages scripts",
+    "typecheck": "pnpm --filter @lifemuseum/design-tokens build && pnpm -r typecheck",
+    "test": "node --test scripts/*.test.mjs && pnpm -r test",
+    "build": "pnpm -r build",
+    "verify": "pnpm check:workspace && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm check:native",
+    "dev:web": "pnpm --filter @lifemuseum/web dev",
+    "dev:api": "pnpm --filter @lifemuseum/api dev",
+    "dev:mobile": "pnpm --filter @lifemuseum/mobile start"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.13.4",
+    "eslint": "10.10.0",
+    "prettier": "3.9.6",
+    "tsx": "4.23.13",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.70.0"
+  }
+}
