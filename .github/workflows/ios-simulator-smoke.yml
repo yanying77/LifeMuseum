@@ -1,0 +1,47 @@
+name: iOS simulator smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: 'Successful Phase 0 CI run ID containing the iOS simulator app'
+        required: true
+        type: string
+
+jobs:
+  install-and-launch:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: lifemuseum-ios-simulator-development
+          path: downloaded-app
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install and launch in iPhone simulator
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/lifemuseum-ios-app" "$RUNNER_TEMP/lifemuseum-ios-smoke"
+          ditto -x -k downloaded-app/lifemuseum-ios-simulator-development.zip "$RUNNER_TEMP/lifemuseum-ios-app"
+          app=$(find "$RUNNER_TEMP/lifemuseum-ios-app" -name '*.app' -maxdepth 2 -print -quit)
+          test -n "$app"
+          simulator=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone")) | .udid][0]')
+          test -n "$simulator" && test "$simulator" != null
+          xcrun simctl boot "$simulator" || true
+          xcrun simctl bootstatus "$simulator" -b
+          xcrun simctl install "$simulator" "$app"
+          xcrun simctl launch "$simulator" com.lifemuseum.phase0
+          sleep 15
+          xcrun simctl io "$simulator" screenshot "$RUNNER_TEMP/lifemuseum-ios-smoke/launch.png"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: lifemuseum-ios-simulator-smoke
+          path: ${{ runner.temp }}/lifemuseum-ios-smoke/launch.png
+          if-no-files-found: warn
+          retention-days: 7

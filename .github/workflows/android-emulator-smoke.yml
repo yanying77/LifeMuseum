@@ -1,0 +1,51 @@
+name: Android emulator smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: 'Successful Phase 0 CI run ID containing the Android development APK'
+        required: true
+        type: string
+
+jobs:
+  install-and-launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: lifemuseum-android-development-debug
+          path: downloaded-apk
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Allow KVM acceleration on Linux runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r downloaded-apk/app-debug.apk
+            adb shell monkey -p com.lifemuseum.phase0 -c android.intent.category.LAUNCHER 1
+            sleep 15
+            adb shell pidof com.lifemuseum.phase0
+            mkdir -p "$RUNNER_TEMP/lifemuseum-emulator"
+            adb exec-out screencap -p > "$RUNNER_TEMP/lifemuseum-emulator/launch.png"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: lifemuseum-android-emulator-smoke
+          path: ${{ runner.temp }}/lifemuseum-emulator/launch.png
+          if-no-files-found: warn
+          retention-days: 7

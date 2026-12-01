@@ -6,6 +6,8 @@
 - 诊断页不显示密钥、数据库路径或正文；错误只返回通用提示。
 - 单测：无 SQLCipher 时不执行 `PRAGMA key`/写入；损坏键在打开前拒绝；模拟安全密钥生成、两次打开和重开读取通过。
 
-以上是代码和模拟依赖验证，**不是 M-001 至 M-013 的真机 PASS**。当前构建产物基于旧提交 `9e74cbf`，不包含本轮诊断页及 `expo-crypto`。本轮提交后必须重新生成 Android/iOS Development Build，并在设备上记录构建 SHA、设备/OS、`cipher_version`、文件头、错误密钥、迁移与备份恢复结果。iOS 模拟器只作补充，不能替代 iPhone 真机。
+以上是代码和模拟依赖验证，**不是 M-001 至 M-013 的真机 PASS**。首批基线构建基于 `9e74cbf`，不含诊断页；包含新入口与 `expo-crypto` 的 [手动构建运行](https://github.com/yanying77/LifeMuseum/actions/runs/46604722928) 基于 `ae0465c`。设备测试须记录构建 SHA、设备/OS、`cipher_version`、文件头、错误密钥、迁移与备份恢复结果。iOS 模拟器只作补充，不能替代 iPhone 真机。
+
+Android 模拟器安装/启动检查使用 `.github/workflows/android-emulator-smoke.yml`，由成功的 Phase 0 CI 运行 ID 取得 APK。它只验证安装和进程启动，不验证 SecureStore、SQLCipher runtime 或真机恢复。真机连接方法见 [设备准备说明](../../device-setup.md)。
 
 实现参考：[Expo SDK 57 SQLite SQLCipher](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite/)、[Expo SDK 57 Crypto](https://docs.expo.dev/versions/v57.0.0/sdk/crypto/)、[SQLCipher raw key](https://www.zetetic.net/sqlcipher/sqlcipher-api/)。
