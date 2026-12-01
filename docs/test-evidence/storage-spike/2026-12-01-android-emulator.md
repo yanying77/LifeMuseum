@@ -17,6 +17,6 @@
 
 - [Android 模拟器流程 46657644499](https://github.com/yanying77/LifeMuseum/actions/runs/46657644499) 成功；同一原生 Development APK 加载 `756220e` 的 Metro JS。
 - 证据 artifact ID `15493975707`，包 SHA-256 `ba87a18c489472c51a701dc065493e4841aaaf17123f900d579fddc94d8a16c5`；诊断后截图和 UI hierarchy 同时显示：`SQLCipher runtime: 4.7.0 community`、`重开读取: 通过`、`记录数: 1`、`外键: 启用`。
-- 本地 `pnpm verify` 通过；该提交的常规 CI 运行 `46657621087` 仍在排队。**模拟器 SQLCipher 打开/写入/重开/外键子集 PASS**。
+- 本地 `pnpm verify` 与 [该提交的常规 CI](https://github.com/yanying77/LifeMuseum/actions/runs/46657621087) 均通过。**模拟器 SQLCipher 打开/写入/重开/外键子集 PASS**。
 
 本实验只覆盖模拟器上的隔离诊断数据库。尚未测文件头、错误密钥、Schema V0 真机迁移、备份恢复、卸载重装或 iOS/Android 真机安全存储，因此 **Sprint 00 真机 Gate 仍未通过**。
