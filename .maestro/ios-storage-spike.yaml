@@ -1,0 +1,9 @@
+appId: com.lifemuseum.phase0
+---
+- tapOn: Open
+- assertVisible: 'LifeMuseum / 人生博物馆'
+- openLink:
+    link: lifemuseum://storage-spike
+- assertVisible: '开始诊断'
+- tapOn: '开始诊断'
+- assertVisible: '重开读取: 通过'
