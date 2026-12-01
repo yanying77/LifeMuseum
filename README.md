@@ -24,6 +24,8 @@
 `packages/application`：编排本地创建用例。
 `packages/design-tokens`：DTCG Token 源；构建 Web CSS 与 Native Semantic Tokens。
 
+`packages/db-schema`：审查后的 SQLite Schema V0、文件 SHA-256 校验与幂等迁移执行器；Web PostgreSQL 方言迁移仍待实现。
+
 ## 原生 Development Build
 
 `apps/mobile/eas.json` 已提供 Android APK 和 iOS 真机 development profiles；`app.config.ts` 配置 `expo-dev-client` 和 `expo-sqlite.useSQLCipher: true`。`pnpm check:native` 会解析 Expo 配置。GitHub Actions 手动工作流包含 Android APK 与无签名 iOS 模拟器 Development Build 构建；首次运行仍需验证。

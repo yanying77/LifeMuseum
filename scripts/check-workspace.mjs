@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const requiredDirectories = [
   'apps/mobile', 'apps/web', 'apps/api',
   'packages/domain', 'packages/contracts', 'packages/application',
-  'packages/design-tokens',
+  'packages/design-tokens', 'packages/db-schema',
 ];
 
 export function checkWorkspace(root) {

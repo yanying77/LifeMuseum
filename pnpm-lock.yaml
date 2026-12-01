@@ -137,6 +137,8 @@ importers:
         specifier: workspace:*
         version: link:../domain
 
+  packages/db-schema: {}
+
   packages/design-tokens: {}
 
   packages/domain: {}
