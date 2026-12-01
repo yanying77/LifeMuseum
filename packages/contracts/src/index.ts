@@ -23,3 +23,5 @@ export interface MuseumRepository {
 export interface CatalogProvider {
   search(query: string): Promise<readonly { id: string; title: string }[]>;
 }
+
+export type { MediaKind, MediaRole, StagedMedia, MediaAssetRecord, MediaFilePort, MediaAssetPort, MediaBindingPort } from './media';

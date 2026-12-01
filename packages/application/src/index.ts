@@ -1,5 +1,6 @@
 import { createMuseum, type Museum } from '@lifemuseum/domain';
 import type { LocalStore, MuseumRepository } from '@lifemuseum/contracts';
+export { importMedia } from './media';
 
 export interface CreateLocalMuseumInput {
   id: string;
