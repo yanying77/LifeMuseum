@@ -14,6 +14,7 @@
     "@lifemuseum/backup": "workspace:*",
     "@lifemuseum/catalog-fixture": "workspace:*",
     "@lifemuseum/contracts": "workspace:*",
+    "@lifemuseum/geo-fixture": "workspace:*",
     "@lifemuseum/domain": "workspace:*",
     "@lifemuseum/hall-registry": "workspace:*",
     "@lifemuseum/local-store": "workspace:*"

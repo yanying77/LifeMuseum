@@ -136,6 +136,7 @@ export default function BackupPage() {
         <nav className="site-navigation" aria-label="主导航">
           <Link href="/">博物馆</Link>
           <Link href="/cinema">影视馆</Link>
+          <Link href="/travel">旅游馆</Link>
           <Link href="/backup" aria-current="page">备份与恢复</Link>
         </nav>
         <span className="build-note">LOCAL BACKUP</span>

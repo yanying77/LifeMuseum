@@ -1,4 +1,11 @@
-import type { LocalProfile, Museum } from '@lifemuseum/domain';
+import type {
+  GeoLevel,
+  GeoRelationState,
+  GeoUnit,
+  LocalProfile,
+  Museum,
+  UserGeoRelation,
+} from '@lifemuseum/domain';
 
 export interface IntegrityReport {
   readonly valid: boolean;
@@ -143,4 +150,71 @@ export interface MediaBindingRepository {
   listByMuseum(museumId: string): Promise<readonly { assetId: string; entityType: string; entityId: string }[]>;
 }
 
+export interface GeoUnitRepository {
+  upsertFixture(unit: GeoUnit, tx: TransactionContext): Promise<string>;
+  findById(id: string): Promise<GeoUnit | null>;
+  listAll(): Promise<readonly GeoUnit[]>;
+  listChildren(parentId: string): Promise<readonly GeoUnit[]>;
+  searchLocal(query: string, limit?: number): Promise<readonly GeoUnit[]>;
+}
+
+export interface GeoRelationRepository {
+  findById(id: string): Promise<UserGeoRelation | null>;
+  findByUnit(
+    museumId: string,
+    geoUnitId: string,
+    state: GeoRelationState,
+  ): Promise<UserGeoRelation | null>;
+  save(relation: UserGeoRelation, tx: TransactionContext): Promise<void>;
+  clear(id: string, tx: TransactionContext): Promise<void>;
+  clearPlannedNext(museumId: string, tx: TransactionContext): Promise<void>;
+  listForMuseum(museumId: string): Promise<readonly UserGeoRelation[]>;
+}
+
+export interface GeoRepositories {
+  readonly units: GeoUnitRepository;
+  readonly relations: GeoRelationRepository;
+}
+
+/**
+ * World boundaries need provider qualification and map-review approval before
+ * release. Until then the adapter explicitly reports `deferred`; no unverified
+ * world geometry is drawn.
+ */
+export interface WorldGlobeAdapter {
+  readonly mode: 'world-globe';
+  readonly providerId: string;
+  readonly availability: 'deferred' | 'available';
+  readonly reason: string | null;
+}
+
+/** Regional 3D/2D maps use a qualified provider adapter. China mainland first. */
+export interface RegionalMapAdapter {
+  readonly mode: 'regional-map';
+  readonly providerId: string;
+  readonly availability: 'available' | 'degraded';
+  readonly coordinateSystem: 'GCJ-02';
+  readonly reason: string | null;
+}
+
+export function createDeferredWorldGlobeAdapter(): WorldGlobeAdapter {
+  return {
+    mode: 'world-globe',
+    providerId: 'deferred',
+    availability: 'deferred',
+    reason: '世界边界数据需完成合法供应商、审图号与国家版图表达核验后再开放。',
+  };
+}
+
+export function createTencentRegionalMapAdapter(): RegionalMapAdapter {
+  return {
+    mode: 'regional-map',
+    providerId: 'tencent',
+    availability: 'available',
+    coordinateSystem: 'GCJ-02',
+    reason: '本轮仅用于中国大陆区域的开发验证；海外瓦片属于非默认场景。',
+  };
+}
+
+export type { GeoLevel, GeoRelationState, GeoUnit, UserGeoRelation };
 export type { MediaKind, MediaRole, StagedMedia, MediaAssetRecord, MediaFilePort, MediaAssetPort, MediaBindingPort } from './media';

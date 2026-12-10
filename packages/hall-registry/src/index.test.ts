@@ -42,5 +42,5 @@ test('unknown hall codes are rejected instead of silently created', () => {
 });
 
 test('only implemented halls become default entrances', () => {
-  assert.deepEqual(defaultEntranceCodes(), ['cinema']);
+  assert.deepEqual(defaultEntranceCodes(), ['cinema', 'travel']);
 });

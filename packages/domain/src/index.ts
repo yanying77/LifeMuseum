@@ -1,4 +1,5 @@
 export * from './cinema';
+export * from './geo';
 
 export type Visibility = 'private' | 'link_only' | 'discoverable';
 

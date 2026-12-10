@@ -15,6 +15,11 @@ import { nativeTokens } from '@lifemuseum/design-tokens/native';
 import { HALL_REGISTRY, getHall } from '@lifemuseum/hall-registry';
 import { useMuseum } from '../src/museum/museum-provider';
 
+const HALL_ROUTES: Record<string, '/cinema' | '/travel'> = {
+  cinema: '/cinema',
+  travel: '/travel',
+};
+
 export default function Home() {
   const palette = nativeTokens[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const { status, error, museum, entrances, saving, createMuseum } = useMuseum();
@@ -96,7 +101,7 @@ export default function Home() {
             </Pressable>
             {error ? <Text style={[styles.note, { color: palette.color.cinema }]}>{error}</Text> : null}
             <Text style={[styles.note, { color: palette.color.muted }]}>
-              现在只会创建一间空博物馆。影视馆是第一个可以真正记录内容的展厅。
+              现在只会创建一间空博物馆。影视馆和旅游馆已经可以记录内容。
             </Text>
           </View>
         )}
@@ -125,7 +130,7 @@ export default function Home() {
                 </Text>
                 <Text accessibilityRole="header" style={[styles.cardTitle, { color: palette.color.text }]}>{hall.title}</Text>
                 <Text style={[styles.cardCopy, { color: palette.color.muted }]}>{hall.summary}</Text>
-                <Link href="/cinema" accessibilityLabel={`进入${hall.title}馆`} style={[styles.cardLink, { color: palette.color.action }]}>
+                <Link href={HALL_ROUTES[hall.code] ?? '/'} accessibilityLabel={`进入${hall.title}馆`} style={[styles.cardLink, { color: palette.color.action }]}>
                   进入展厅 ↗
                 </Link>
               </View>

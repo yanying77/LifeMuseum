@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
     '@lifemuseum/contracts',
     '@lifemuseum/design-tokens',
     '@lifemuseum/domain',
+    '@lifemuseum/geo-fixture',
     '@lifemuseum/hall-registry',
     '@lifemuseum/local-store',
   ],

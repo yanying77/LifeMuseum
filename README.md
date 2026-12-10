@@ -36,6 +36,8 @@
 
 `packages/backup`：`.lifemuseum` V1 加密备份格式、Argon2id + AES-256-GCM 归档、逻辑数据库快照与原子恢复。
 
+`packages/geo-fixture`：旅游馆 Spike 使用的人工整理地理展示目录；不是测绘成果或权威边界数据。
+
 ## 原生 Development Build
 
 `apps/mobile/eas.json` 已提供 Android APK 和 iOS 真机 development profiles；`app.config.ts` 配置 `expo-dev-client`、`expo-sqlite.useSQLCipher: true`、`expo-image-picker`（影视馆截图导入）与 `expo-sharing`（备份文件导出）。`pnpm check:native` 会解析 Expo 配置。GitHub Actions 手动工作流包含 Android APK 与无签名 iOS 模拟器 Development Build 构建；加入 image picker 和 sharing 后仍需重建 Development Build。
@@ -65,6 +67,12 @@ Web 和 Mobile 的“备份与恢复”页都会导出一个版本化 `.lifemuse
 恢复时先校验 AEAD、manifest、哈希、条目数量和大小上限，再检查当前库完整性；媒体文件带补偿写入，数据库快照在单个事务内替换，恢复后再次做完整性检查。错误口令、被篡改文件和结构非法容器都会 generic-fail，不向当前数据库写入任何数据。
 
 Web 通过系统下载导出、通过本地文件选择导入；Mobile 通过 `expo-sharing` 导出到系统分享目标、通过 `expo-document-picker` 导入。两端共用 `packages/backup` 与 `packages/test-kit` 的备份契约测试。验证结果见 [Step 3 证据](./docs/test-evidence/step3/2026-12-10-encrypted-backup.md)。
+
+## Step 5：旅游馆 3D/2D 地图 Spike
+
+旅游馆以 `GeoUnit → UserGeoRelation → 区域地图标记 → 本地保存` 为第一段闭环。“去过、居住过、想去、下一站、不感兴趣”是彼此独立的关系；同一地点可以同时去过和居住过，而“下一站”在整座博物馆里唯一。Web 和 Mobile 都能搜索本地地理目录、点亮关系并从本地列表移除；关系存储契约在 SQLite 与 PGlite 两端共享测试。
+
+合规边界写死为适配器：世界 3D 地球暂缓，未完成合法供应商、审图号和版图表达核验前不绘制边界；区域地图默认使用腾讯位置服务 GL JS 代理模式，SDK URL 不带 `key`，前端不保存任何密钥，坐标使用 GCJ-02。`TravelEvent → PlaceVisit → Memory → Media`、海外瓦片、自动定位、路线规划和真机地图验证均未纳入本轮。详见 [Spike 决策](./docs/spikes/travel-globe-v0.md) 与 [Step 5 证据](./docs/test-evidence/step5/2026-12-10-travel-map-spike.md)。
 
 ## 安全边界
 

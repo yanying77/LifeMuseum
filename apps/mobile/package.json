@@ -17,6 +17,7 @@
     "@lifemuseum/contracts": "workspace:*",
     "@lifemuseum/design-tokens": "workspace:*",
     "@lifemuseum/domain": "workspace:*",
+    "@lifemuseum/geo-fixture": "workspace:*",
     "@lifemuseum/hall-registry": "workspace:*",
     "@lifemuseum/local-store": "workspace:*",
     "expo": "57.0.22",

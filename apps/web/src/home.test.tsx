@@ -5,13 +5,14 @@ import { createElement } from 'react';
 import Page from '../app/page.js';
 import { MuseumProvider } from '../src/museum/museum-provider.js';
 
-test('museum bootstrap page exposes a clear main landmark and cinema entrance', () => {
+test('museum bootstrap page exposes a clear main landmark and open hall entrances', () => {
   const html = renderToStaticMarkup(
     createElement(MuseumProvider, null, createElement(Page)),
   );
   assert.match(html, /<main/);
   assert.match(html, /人生博物馆/);
   assert.match(html, /href="\/cinema"/);
+  assert.match(html, /href="\/travel"/);
   assert.match(html, /<nav[^>]+aria-label="主导航"/);
 });
 

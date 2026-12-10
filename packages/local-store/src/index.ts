@@ -28,4 +28,10 @@ export {
   createUserWorkRelationRepository,
   createViewingEventRepository,
 } from './cinema';
+export {
+  type GeoRepositories,
+  createGeoRelationRepository,
+  createGeoRepositories,
+  createGeoUnitRepository,
+} from './geo';
 export { createMediaAssetPort } from './media-assets';

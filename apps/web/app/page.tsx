@@ -6,6 +6,10 @@ import { getHall, HALL_REGISTRY } from '@lifemuseum/hall-registry';
 import { useMuseum } from '../src/museum/museum-provider';
 
 const PREVIEW_COUNT = 2;
+const HALL_ROUTES: Record<string, string> = {
+  cinema: '/cinema',
+  travel: '/travel',
+};
 
 export default function Page() {
   const { status, error, museum, entrances, saving, createMuseum } = useMuseum();
@@ -27,6 +31,7 @@ export default function Page() {
         <nav className="site-navigation" aria-label="主导航">
           <Link href="/" aria-current="page">博物馆</Link>
           <Link href="/cinema">影视馆</Link>
+          <Link href="/travel">旅游馆</Link>
           <Link href="/backup">备份与恢复</Link>
         </nav>
         <span className="build-note">{status === 'ready' ? '本地建馆中' : 'PHASE 00 · 建馆进行中'}</span>
@@ -83,7 +88,7 @@ export default function Page() {
               </button>
             </form>
             {error && <p className="state-hint" role="alert">{error}</p>}
-            <p className="onboarding-note">现在只会创建一间空博物馆。影视馆是第一个可以真正记录内容的展厅。</p>
+            <p className="onboarding-note">现在只会创建一间空博物馆。影视馆和旅游馆已经可以记录内容。</p>
           </section>
         )}
 
@@ -113,7 +118,7 @@ export default function Page() {
                       <p>{hall.summary}</p>
                       <span className="hall-status">已开放</span>
                     </div>
-                    <Link className="hall-link" href="/cinema" aria-label={`进入${hall.title}馆`}>
+                    <Link className="hall-link" href={HALL_ROUTES[hall.code] ?? '/'} aria-label={`进入${hall.title}馆`}>
                       进入展厅 <span aria-hidden="true">↗</span>
                     </Link>
                   </article>

@@ -25,6 +25,15 @@ export {
   bootstrapLocalMuseum,
   hallSeeds,
 } from './onboarding';
+export {
+  type SetGeoRelationInput,
+  type TravelPorts,
+  type TravelSnapshot,
+  buildTravelSnapshot,
+  clearGeoRelation,
+  persistGeoFixtures,
+  setGeoRelation,
+} from './travel';
 
 export interface CreateLocalMuseumInput {
   id: string;

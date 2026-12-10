@@ -8,7 +8,7 @@ const requiredDirectories = [
   'packages/domain', 'packages/contracts', 'packages/application',
   'packages/design-tokens', 'packages/db-schema',
   'packages/hall-registry', 'packages/local-store', 'packages/test-kit',
-  'packages/catalog-fixture', 'packages/backup',
+  'packages/catalog-fixture', 'packages/backup', 'packages/geo-fixture',
 ];
 
 export function checkWorkspace(root) {

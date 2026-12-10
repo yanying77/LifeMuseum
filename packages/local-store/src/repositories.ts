@@ -1,4 +1,5 @@
 import type {
+  GeoRepositories,
   EntranceState,
   HallEntrance,
   HallRepository,
@@ -11,6 +12,7 @@ import type { Museum, Visibility } from '@lifemuseum/domain';
 import type { SqlLocalStore } from './store';
 import type { RepositoryContext } from './repository-context';
 import { type CinemaRepositories, createCinemaRepositories } from './cinema';
+import { createGeoRepositories } from './geo';
 import { createMediaAssetPort } from './media-assets';
 
 export type { RepositoryContext } from './repository-context';
@@ -173,6 +175,7 @@ export interface Repositories {
   readonly museums: MuseumRepository;
   readonly halls: HallRepository;
   readonly cinema: CinemaRepositories;
+  readonly geo: GeoRepositories;
   readonly mediaAssets: MediaAssetPort;
 }
 
@@ -188,6 +191,7 @@ export function createRepositories(store: SqlLocalStore): Repositories {
     museums: createMuseumRepository(context),
     halls: createHallRepository(context),
     cinema: createCinemaRepositories(context),
+    geo: createGeoRepositories(context),
     mediaAssets: createMediaAssetPort(context),
   };
 }

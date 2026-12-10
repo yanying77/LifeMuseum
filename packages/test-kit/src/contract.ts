@@ -63,7 +63,7 @@ export function runLocalStoreContract(options: ContractOptions): void {
       assert.equal(first.created, true);
       assert.equal(first.museum.name, DEFAULT_MUSEUM_NAME);
       assert.equal(first.museum.visibility, 'private');
-      assert.deepEqual(first.entrances.map((entrance) => entrance.hallCode), ['cinema']);
+      assert.deepEqual(first.entrances.map((entrance) => entrance.hallCode), ['cinema', 'travel']);
       assert.equal(first.entrances[0]!.entranceState, 'visible');
 
       const second = await bootstrap(handle);
@@ -104,7 +104,7 @@ export function runLocalStoreContract(options: ContractOptions): void {
       const profile = await reopened.repositories.profiles.findPrimary();
       assert.equal(profile?.id, first.profile.id);
       const entrances = await reopened.repositories.halls.listForMuseum(first.museum.id);
-      assert.deepEqual(entrances.map((entrance) => entrance.hallCode), ['cinema']);
+      assert.deepEqual(entrances.map((entrance) => entrance.hallCode), ['cinema', 'travel']);
     } finally {
       if (reopened) await reopened.dispose();
       else await handle.dispose();

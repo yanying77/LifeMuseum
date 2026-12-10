@@ -59,6 +59,9 @@ importers:
       '@lifemuseum/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@lifemuseum/geo-fixture':
+        specifier: workspace:*
+        version: link:../../packages/geo-fixture
       '@lifemuseum/hall-registry':
         specifier: workspace:*
         version: link:../../packages/hall-registry
@@ -138,6 +141,9 @@ importers:
       '@lifemuseum/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@lifemuseum/geo-fixture':
+        specifier: workspace:*
+        version: link:../../packages/geo-fixture
       '@lifemuseum/hall-registry':
         specifier: workspace:*
         version: link:../../packages/hall-registry
@@ -209,6 +215,12 @@ importers:
 
   packages/domain: {}
 
+  packages/geo-fixture:
+    dependencies:
+      '@lifemuseum/domain':
+        specifier: workspace:*
+        version: link:../domain
+
   packages/hall-registry: {}
 
   packages/local-store:
@@ -243,6 +255,9 @@ importers:
       '@lifemuseum/domain':
         specifier: workspace:*
         version: link:../domain
+      '@lifemuseum/geo-fixture':
+        specifier: workspace:*
+        version: link:../geo-fixture
       '@lifemuseum/hall-registry':
         specifier: workspace:*
         version: link:../hall-registry

@@ -328,6 +328,8 @@ export default function CinemaPage() {
         <nav className="site-navigation" aria-label="主导航">
           <Link href="/">博物馆</Link>
           <Link href="/cinema" aria-current="page">影视馆</Link>
+          <Link href="/travel">旅游馆</Link>
+          <Link href="/backup">备份与恢复</Link>
         </nav>
         <span className="build-note">HALL 02 / CINEMA</span>
       </header>
