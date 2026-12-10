@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { applySqliteV0Migration, sqliteV0Migration } from './index';
+import { applySqliteV0Migration, postgresV0Migration, sqliteV0Migration } from './index';
 
 const hashSql = async (sql: string) => createHash('sha256').update(sql).digest('hex');
 
@@ -20,6 +20,29 @@ test('generated SQL exactly matches the immutable reviewed migration and checksu
     .replace(/\r\n/g, '\n').trimEnd();
   assert.equal(sqliteV0Migration.sql, file);
   assert.equal(await hashSql(file), sqliteV0Migration.checksumSha256);
+});
+
+test('generated Postgres SQL matches its reviewed migration and checksum', async () => {
+  const file = readFileSync(join(import.meta.dirname, '../migrations/postgres/0001_schema_v0.pg.sql'), 'utf8')
+    .replace(/\r\n/g, '\n').trimEnd();
+  assert.equal(postgresV0Migration.sql, file);
+  assert.equal(await hashSql(file), postgresV0Migration.checksumSha256);
+});
+
+test('the two dialects declare the same tables and columns', () => {
+  const tablesOf = (sql: string) =>
+    [...sql.matchAll(/CREATE TABLE (\w+)/g)].map((match) => match[1]!).sort();
+  assert.deepEqual(tablesOf(postgresV0Migration.sql), tablesOf(sqliteV0Migration.sql));
+
+  const columnsOf = (sql: string, table: string) => {
+    const start = sql.indexOf(`CREATE TABLE ${table} (`);
+    assert.ok(start >= 0, `${table} missing`);
+    const body = sql.slice(start, sql.indexOf('\n);', start));
+    return [...body.matchAll(/^\s{2}(\w+) /gm)].map((match) => match[1]!).sort();
+  };
+  for (const table of tablesOf(sqliteV0Migration.sql)) {
+    assert.deepEqual(columnsOf(postgresV0Migration.sql, table), columnsOf(sqliteV0Migration.sql, table), table);
+  }
 });
 
 test('Schema V0 applies atomically to an empty SQLite database and is idempotent', async () => {

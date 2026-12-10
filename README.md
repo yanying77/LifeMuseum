@@ -13,7 +13,7 @@
 
 `apps/mobile`：Expo SDK 57 / Development Build，原生 config 插件启用 SQLCipher。
 
-`apps/web`：Next.js 16；Web 本地库单独 Spike，不与原生 SQLite 共用。
+`apps/web`：Next.js 16；PGlite + IndexedDB 本地库，与未来服务端共用 PostgreSQL 方言。
 
 `apps/api`：Fastify 最小模块化单体骨架；本地记录断网也能工作。
 
@@ -21,10 +21,16 @@
 
 `packages/contracts`：LocalStore / Repository / Catalog Provider 端口。
 
-`packages/application`：编排本地创建用例。
+`packages/application`：本地建馆、媒体导入等用例编排。
 `packages/design-tokens`：DTCG Token 源；构建 Web CSS 与 Native Semantic Tokens。
 
-`packages/db-schema`：审查后的 SQLite Schema V0、文件 SHA-256 校验与幂等迁移执行器；Web PostgreSQL 方言迁移仍待实现。
+`packages/db-schema`：审查后的 SQLite 与 PostgreSQL Schema V0、SHA-256 校验和内联 SQL 生成脚本。
+
+`packages/hall-registry`：冻结的 22 个一级展厅注册表；新增展厅从这里扩展。
+
+`packages/local-store`：两端共用的 `SqlLocalStore`、迁移运行器、Repository 实现和 UUIDv7 生成器。
+
+`packages/test-kit`：两端共享的存储契约测试与 node:sqlite 测试驱动。
 
 ## 原生 Development Build
 
@@ -35,6 +41,14 @@
 开发诊断页：Web `/storage-spike` 验证独立的 PGlite IndexedDB 测试库；Mobile 开发模式首页的“本地加密”入口验证独立 SQLCipher 测试库。它们不保存正式 Museum 内容；当前实测范围见 [Web Spike](./docs/test-evidence/storage-spike/2026-12-01-web-chromium.md) 与 [Mobile 准备状态](./docs/test-evidence/storage-spike/2026-12-01-mobile-probe-prep.md)。
 
 `.github/workflows/android-emulator-smoke.yml` 和 `ios-simulator-smoke.yml` 可复用已成功构建的 artifact 做虚拟设备安装与启动检查；手动运行时填入含产物的 Phase 0 CI run ID。模拟器检查不能替代 [真机连接与诊断](./docs/device-setup.md)。
+
+## Step 1：本地持久化底座
+
+首次打开 Web 或 Mobile 会进入离线建馆流程：输入博物馆名字（默认“我的人生博物馆”）→ 同一事务内创建本地档案、Museum、22 馆 registry 和影视入口 → 首页从数据库读取入口展厅。无账号、无网络请求。
+
+Web 使用 `idb://lifemuseum-v0`；Mobile 使用 SQLCipher 数据库，key 保存在 SecureStore。两端通过 `packages/test-kit` 的同一套契约测试；SQLite 方言由 node:sqlite 代表，Postgres 方言由真实 PGlite 执行。详细结果与未验证边界见 [Step 1 证据](./docs/test-evidence/step1/2026-12-10-local-foundation.md)。
+
+影视馆当前仍是建造说明页；目录搜索、观看记录与媒体导入属于 Step 2。
 
 ## 安全边界
 

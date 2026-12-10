@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import '@lifemuseum/design-tokens/web';
 import './museum.css';
+import { MuseumProvider } from '../src/museum/museum-provider';
 
 export const metadata: Metadata = {
   title: 'LifeMuseum｜人生博物馆',
@@ -8,5 +9,11 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="zh-CN"><body>{children}</body></html>;
+  return (
+    <html lang="zh-CN">
+      <body>
+        <MuseumProvider>{children}</MuseumProvider>
+      </body>
+    </html>
+  );
 }

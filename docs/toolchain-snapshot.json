@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-01",
+  "capturedAt": "2026-12-10",
   "node": "24.21.0",
   "pnpm": "10.17.1",
   "typescript": "6.0.3",
@@ -14,5 +14,6 @@
   "nativeBuildStatus": "baseline-9e74cbf-built; current-code-requires-new-development-build; device-runtime-not-tested",
   "webStorageSpike": "pglite-idb-chromium-subset-passed; cross-browser-gate-not-tested",
   "nodeArchiveSha256": "158f7685b44de51f6c0df1d153526cbcd3e1bc739a8dfc607721cef75de9e541",
-  "lockfileSha256": "e56c4eebac8a2bf8851174a65ddbb62ae38ae24dcbab127ceac84b6dc2bd7bcf"
+  "lockfileSha256": "e9a88d24acd5c9ab58aebfe324c0f50825083fd9ee4971c3a77d8bd155550dc4",
+  "localStore": "sqlite-v0-shared-contract-passed; pglite-v0-shared-contract-passed"
 }

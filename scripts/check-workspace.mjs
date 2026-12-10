@@ -7,6 +7,7 @@ const requiredDirectories = [
   'apps/mobile', 'apps/web', 'apps/api',
   'packages/domain', 'packages/contracts', 'packages/application',
   'packages/design-tokens', 'packages/db-schema',
+  'packages/hall-registry', 'packages/local-store', 'packages/test-kit',
 ];
 
 export function checkWorkspace(root) {

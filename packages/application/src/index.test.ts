@@ -12,6 +12,7 @@ test('saves a private Museum within a local transaction', async () => {
   };
   const repository: MuseumRepository = {
     findById: async () => null,
+    findPrimaryByProfile: async () => null,
     save: async (museum) => { saved.push(museum.visibility); },
   };
   const museum = await createLocalMuseum(

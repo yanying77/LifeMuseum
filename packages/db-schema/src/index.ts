@@ -1,3 +1,4 @@
+import { postgresV0Sql } from './generated/postgres-v0';
 import { sqliteV0Sql } from './generated/sqlite-v0';
 
 export const sqliteV0Migration = {
@@ -5,6 +6,17 @@ export const sqliteV0Migration = {
   name: 'schema_v0',
   checksumSha256: '3a7cebb4a842548f72890b6bb2e57589fdadc36f38210f64d50fcc5e9067bbad',
   sql: sqliteV0Sql,
+} as const;
+
+/**
+ * Postgres dialect of the same logical schema. The runner opens the transaction
+ * itself, so this file has no BEGIN/COMMIT and no PRAGMA statements.
+ */
+export const postgresV0Migration = {
+  version: 1,
+  name: 'schema_v0',
+  checksumSha256: '79c6f5cd410d04481ea85c16c45bf6f63bc6a6f1e6a1e9d5efd7b8743e7dbdc3',
+  sql: postgresV0Sql,
 } as const;
 
 export interface MigrationDatabase {

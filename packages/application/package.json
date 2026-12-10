@@ -7,6 +7,7 @@
   "scripts": { "typecheck": "tsc -p tsconfig.json", "test": "tsx --test src/*.test.ts", "build": "tsc -p tsconfig.json" },
   "dependencies": {
     "@lifemuseum/domain": "workspace:*",
-    "@lifemuseum/contracts": "workspace:*"
+    "@lifemuseum/contracts": "workspace:*",
+    "@lifemuseum/hall-registry": "workspace:*"
   }
 }

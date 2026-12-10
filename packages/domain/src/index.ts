@@ -14,3 +14,25 @@ export function createMuseum(input: Pick<Museum, 'id' | 'profileId' | 'name'>): 
   }
   return { id: input.id, profileId: input.profileId, name, visibility: 'private' };
 }
+
+/** The person using this installation. Local only until the user opts into an account. */
+export interface LocalProfile {
+  readonly id: string;
+  readonly displayName: string;
+  readonly timezoneId: string;
+  readonly locale: string;
+}
+
+export const DEFAULT_MUSEUM_NAME = '我的人生博物馆';
+
+export function createLocalProfile(input: LocalProfile): LocalProfile {
+  const displayName = input.displayName.trim();
+  if (!displayName || displayName.length > 80) {
+    throw new RangeError('Profile name must contain between 1 and 80 characters');
+  }
+  if (!input.timezoneId.trim()) throw new RangeError('Timezone is required');
+  if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(input.locale)) {
+    throw new RangeError(`Unsupported locale: ${input.locale}`);
+  }
+  return { id: input.id, displayName, timezoneId: input.timezoneId, locale: input.locale };
+}

@@ -50,3 +50,28 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 900px) { .hero { min-height: 560px; padding: 70px 15% 90px 0; } .hero-sigil { opacity: .15; right: -5%; } .hall-grid { grid-template-columns: 1fr; } .hall-card { min-height: 220px; } }
 @media (max-width: 600px) { .build-note { display: none; } .site-navigation { gap: 12px; } .site-navigation a { font-size: .7rem; } .hero { min-height: 570px; padding-right: 0; } .hero h1 { font-size: clamp(3.5rem, 15vw, 5.5rem); } .hero-sigil { width: 250px; right: -120px; } .hero-meta { font-size: .67rem; } .halls { padding-top: 68px; } .site-footer span:last-child { display: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hall-card { transition: none; } .hall-card:hover { transform: none; } }
+
+/* --- Step 1: first run, honest states, local-only shell --- */
+.state-panel, .onboarding { min-height: 78vh; display: flex; flex-direction: column; justify-content: center; padding: 96px 0 80px; max-width: 760px; }
+.state-panel h1, .onboarding h1 { font-family: var(--lm-font-display); font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1.24; letter-spacing: -.055em; font-weight: 500; margin: 22px 0 18px; }
+.onboarding h1 em { font-style: normal; color: var(--lm-color-action); }
+.state-panel p, .onboarding-copy { color: var(--lm-color-muted); line-height: 1.9; max-width: 540px; }
+.state-hint { font-size: .82rem; }
+.skeleton { margin-top: 34px; height: 190px; border-radius: var(--lm-component-card-radius); border: 1px solid var(--lm-color-border); background: linear-gradient(100deg, var(--lm-color-surface) 30%, var(--lm-color-canvas) 50%, var(--lm-color-surface) 70%); background-size: 240% 100%; animation: lm-shimmer 1.8s linear infinite; }
+@keyframes lm-shimmer { from { background-position: 140% 0; } to { background-position: -40% 0; } }
+.onboarding-form { display: grid; gap: 12px; margin-top: 32px; max-width: 430px; }
+.onboarding-form label { font-size: .74rem; letter-spacing: .14em; color: var(--lm-color-muted); }
+.onboarding-form input { min-height: 52px; padding: 0 16px; font: inherit; font-size: 1rem; color: var(--lm-color-text); background: var(--lm-color-surface); border: 1px solid var(--lm-color-border); border-radius: 14px; }
+.onboarding-form input::placeholder { color: var(--lm-color-muted); opacity: .7; }
+.onboarding-form input:focus-visible { border-color: var(--lm-color-action); outline: 2px solid var(--lm-color-focus); outline-offset: 2px; }
+.primary-action { min-height: 50px; padding: 0 26px; font: inherit; font-size: .95rem; color: var(--lm-color-action-text); background: var(--lm-color-action); border: 1px solid transparent; border-radius: 999px; cursor: pointer; transition: opacity 180ms ease; }
+.primary-action:hover { opacity: .9; }
+.primary-action:disabled { opacity: .55; cursor: progress; }
+.onboarding-note { margin-top: 26px; font-size: .78rem; color: var(--lm-color-muted); border-top: 1px solid var(--lm-color-border); padding-top: 18px; max-width: 460px; line-height: 1.8; }
+.hall-card--planned { background: transparent; }
+.hall-card--planned:hover { transform: none; border-color: var(--lm-color-border); }
+.hall-status--muted { color: var(--lm-color-muted); }
+.fab { position: fixed; right: max(4vw, 20px); bottom: max(4vh, 24px); z-index: 4; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 999px; text-decoration: none; font-size: .92rem; color: var(--lm-color-action-text); background: var(--lm-color-action); box-shadow: 0 14px 34px rgba(36, 33, 29, .22); }
+.fab:hover { opacity: .92; }
+@media (max-width: 600px) { .state-panel, .onboarding { padding-top: 72px; } .fab { right: 20px; bottom: 20px; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .primary-action { transition: none; } }

@@ -44,6 +44,9 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@lifemuseum/application':
+        specifier: workspace:*
+        version: link:../../packages/application
       '@lifemuseum/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -53,6 +56,12 @@ importers:
       '@lifemuseum/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@lifemuseum/hall-registry':
+        specifier: workspace:*
+        version: link:../../packages/hall-registry
+      '@lifemuseum/local-store':
+        specifier: workspace:*
+        version: link:../../packages/local-store
       expo:
         specifier: 57.0.22
         version: 57.0.22(@babel/core@7.29.7)(@expo/dom-webview@57.0.1)(@expo/metro-runtime@57.0.15)(expo-router@57.0.21)(react-dom@19.2.3(react@19.2.3))(react-native-worklets@0.12.2(@babel/core@7.29.7)(@react-native/metro-config@0.86.3(@babel/core@7.29.7))(react-native@0.86.3(@babel/core@7.29.7)(@react-native/metro-config@0.86.3(@babel/core@7.29.7))(@types/react@19.2.14)(react@19.2.3))(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.7)(@react-native/metro-config@0.86.3(@babel/core@7.29.7))(@types/react@19.2.14)(react@19.2.3))(react@19.2.3)(typescript@6.0.3)
@@ -84,6 +93,9 @@ importers:
         specifier: 0.86.3
         version: 0.86.3(@babel/core@7.29.7)(@react-native/metro-config@0.86.3(@babel/core@7.29.7))(@types/react@19.2.14)(react@19.2.3)
     devDependencies:
+      '@lifemuseum/test-kit':
+        specifier: workspace:*
+        version: link:../../packages/test-kit
       '@react-native/metro-config':
         specifier: 0.86.3
         version: 0.86.3(@babel/core@7.29.7)
@@ -96,6 +108,9 @@ importers:
       '@electric-sql/pglite':
         specifier: 0.6.1
         version: 0.6.1
+      '@lifemuseum/application':
+        specifier: workspace:*
+        version: link:../../packages/application
       '@lifemuseum/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -105,6 +120,12 @@ importers:
       '@lifemuseum/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@lifemuseum/hall-registry':
+        specifier: workspace:*
+        version: link:../../packages/hall-registry
+      '@lifemuseum/local-store':
+        specifier: workspace:*
+        version: link:../../packages/local-store
       next:
         specifier: 16.3.3
         version: 16.3.3(@types/node@24.13.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -115,6 +136,9 @@ importers:
         specifier: 19.2.3
         version: 19.2.3(react@19.2.3)
     devDependencies:
+      '@lifemuseum/test-kit':
+        specifier: workspace:*
+        version: link:../../packages/test-kit
       '@types/react':
         specifier: 19.2.14
         version: 19.2.14
@@ -130,6 +154,9 @@ importers:
       '@lifemuseum/domain':
         specifier: workspace:*
         version: link:../domain
+      '@lifemuseum/hall-registry':
+        specifier: workspace:*
+        version: link:../hall-registry
 
   packages/contracts:
     dependencies:
@@ -142,6 +169,41 @@ importers:
   packages/design-tokens: {}
 
   packages/domain: {}
+
+  packages/hall-registry: {}
+
+  packages/local-store:
+    dependencies:
+      '@lifemuseum/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@lifemuseum/db-schema':
+        specifier: workspace:*
+        version: link:../db-schema
+      '@lifemuseum/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@lifemuseum/hall-registry':
+        specifier: workspace:*
+        version: link:../hall-registry
+
+  packages/test-kit:
+    dependencies:
+      '@lifemuseum/application':
+        specifier: workspace:*
+        version: link:../application
+      '@lifemuseum/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@lifemuseum/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@lifemuseum/hall-registry':
+        specifier: workspace:*
+        version: link:../hall-registry
+      '@lifemuseum/local-store':
+        specifier: workspace:*
+        version: link:../local-store
 
 packages:
 

@@ -1,0 +1,18 @@
+{
+  "name": "@lifemuseum/local-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx --test src/*.test.ts",
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@lifemuseum/contracts": "workspace:*",
+    "@lifemuseum/db-schema": "workspace:*",
+    "@lifemuseum/domain": "workspace:*",
+    "@lifemuseum/hall-registry": "workspace:*"
+  }
+}

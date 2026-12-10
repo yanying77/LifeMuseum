@@ -12,9 +12,12 @@
     "test": "tsx --test src/*.test.ts src/storage/*.test.ts"
   },
   "dependencies": {
+    "@lifemuseum/application": "workspace:*",
     "@lifemuseum/contracts": "workspace:*",
     "@lifemuseum/design-tokens": "workspace:*",
     "@lifemuseum/domain": "workspace:*",
+    "@lifemuseum/hall-registry": "workspace:*",
+    "@lifemuseum/local-store": "workspace:*",
     "expo": "57.0.22",
     "expo-crypto": "57.0.4",
     "expo-dev-client": "57.0.19",
@@ -27,6 +30,7 @@
     "react-native": "0.86.3"
   },
   "devDependencies": {
+    "@lifemuseum/test-kit": "workspace:*",
     "@react-native/metro-config": "0.86.3",
     "@types/react": "19.2.14"
   }

@@ -6,18 +6,22 @@
     "dev": "next dev",
     "build": "node ../../scripts/build-web.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "tsx --test src/*.test.tsx src/storage/*.test.ts"
+    "test": "tsx --tsconfig tsconfig.test.json --test src/*.test.tsx src/storage/*.test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",
+    "@lifemuseum/application": "workspace:*",
     "@lifemuseum/contracts": "workspace:*",
     "@lifemuseum/design-tokens": "workspace:*",
     "@lifemuseum/domain": "workspace:*",
+    "@lifemuseum/hall-registry": "workspace:*",
+    "@lifemuseum/local-store": "workspace:*",
     "next": "16.3.3",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
   "devDependencies": {
+    "@lifemuseum/test-kit": "workspace:*",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.7"
   }

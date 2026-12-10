@@ -1,7 +1,14 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  transpilePackages: ['@lifemuseum/domain', '@lifemuseum/contracts', '@lifemuseum/design-tokens'],
+  transpilePackages: [
+    '@lifemuseum/application',
+    '@lifemuseum/contracts',
+    '@lifemuseum/design-tokens',
+    '@lifemuseum/domain',
+    '@lifemuseum/hall-registry',
+    '@lifemuseum/local-store',
+  ],
 };
 
 export default nextConfig;
