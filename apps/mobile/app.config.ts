@@ -11,6 +11,12 @@ export default function appConfig({ config }: ConfigContext): ExpoConfig {
     userInterfaceStyle: 'automatic',
     ios: { ...config.ios, bundleIdentifier: 'com.lifemuseum.phase0' },
     android: { ...config.android, package: 'com.lifemuseum.phase0' },
-    plugins: ['expo-router', 'expo-dev-client', ['expo-sqlite', { useSQLCipher: true }], 'expo-secure-store'],
+    plugins: [
+      'expo-router',
+      'expo-dev-client',
+      ['expo-sqlite', { useSQLCipher: true }],
+      'expo-secure-store',
+      'expo-image-picker',
+    ],
   };
 }

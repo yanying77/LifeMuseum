@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@lifemuseum/application": "workspace:*",
+    "@lifemuseum/catalog-fixture": "workspace:*",
     "@lifemuseum/contracts": "workspace:*",
     "@lifemuseum/design-tokens": "workspace:*",
     "@lifemuseum/domain": "workspace:*",
@@ -21,6 +22,8 @@
     "expo": "57.0.22",
     "expo-crypto": "57.0.4",
     "expo-dev-client": "57.0.19",
+    "expo-file-system": "57.0.7",
+    "expo-image-picker": "57.0.22",
     "expo-router": "57.0.21",
     "expo-secure-store": "57.0.4",
     "expo-sqlite": "57.0.3",

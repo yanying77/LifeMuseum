@@ -32,9 +32,11 @@
 
 `packages/test-kit`：两端共享的存储契约测试与 node:sqlite 测试驱动。
 
+`packages/catalog-fixture`：影视馆合成目录；只用于本地纵向切片，不含真实海报或商业数据。
+
 ## 原生 Development Build
 
-`apps/mobile/eas.json` 已提供 Android APK 和 iOS 真机 development profiles；`app.config.ts` 配置 `expo-dev-client` 和 `expo-sqlite.useSQLCipher: true`。`pnpm check:native` 会解析 Expo 配置。GitHub Actions 手动工作流包含 Android APK 与无签名 iOS 模拟器 Development Build 构建；首次运行仍需验证。
+`apps/mobile/eas.json` 已提供 Android APK 和 iOS 真机 development profiles；`app.config.ts` 配置 `expo-dev-client`、`expo-sqlite.useSQLCipher: true` 与 `expo-image-picker`（影视馆截图导入）。`pnpm check:native` 会解析 Expo 配置。GitHub Actions 手动工作流包含 Android APK 与无签名 iOS 模拟器 Development Build 构建；加入 image picker 后仍需重建 Development Build。
 
 本仓库尚不能凭配置文件宣称 SQLCipher Gate PASS。真实二进制、安装、`PRAGMA cipher_version`、密钥生命周期、迁移、备份和恢复仍需 EAS/本地构建与真机测试。详细状态见 [Development Build 证据](./docs/test-evidence/development-build/README.md)。
 
@@ -48,7 +50,11 @@
 
 Web 使用 `idb://lifemuseum-v0`；Mobile 使用 SQLCipher 数据库，key 保存在 SecureStore。两端通过 `packages/test-kit` 的同一套契约测试；SQLite 方言由 node:sqlite 代表，Postgres 方言由真实 PGlite 执行。详细结果与未验证边界见 [Step 1 证据](./docs/test-evidence/step1/2026-12-10-local-foundation.md)。
 
-影视馆当前仍是建造说明页；目录搜索、观看记录与媒体导入属于 Step 2。
+## Step 2：影视馆纵向切片
+
+影视馆已经在 Web 与 Mobile 两端建成可用闭环：合成目录搜索、自建作品、关系标记、观看记录、截图导入、人生时间线投影、垃圾箱与恢复。公共目录只提供作品名称与测试数据；影评、截图、观看时间等都写在本地博物馆自己的数据库里。
+
+Web 媒体文件保存在独立 IndexedDB object store；Mobile 通过 `expo-image-picker` 选择图片、`expo-file-system` 写入应用文档目录，数据库只保存相对路径与 SHA-256。两端与共享仓储/用例一起通过契约测试；Web 端另做了真实浏览器点击验证。真机运行与新增插件后的 Development Build 仍未做，详见 [VS-01 证据](./docs/test-evidence/vs-01/2026-12-10-cinema-vertical-slice.md)。
 
 ## 安全边界
 

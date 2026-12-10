@@ -4,16 +4,16 @@ import type {
   HallRepository,
   HallSeed,
   LocalProfileRepository,
+  MediaAssetPort,
   MuseumRepository,
 } from '@lifemuseum/contracts';
 import type { Museum, Visibility } from '@lifemuseum/domain';
-import type { Queryable, SqlLocalStore } from './store';
+import type { SqlLocalStore } from './store';
+import type { RepositoryContext } from './repository-context';
+import { type CinemaRepositories, createCinemaRepositories } from './cinema';
+import { createMediaAssetPort } from './media-assets';
 
-export interface RepositoryContext {
-  readonly db: Queryable;
-  readonly deviceId: string;
-  now(): number;
-}
+export type { RepositoryContext } from './repository-context';
 
 interface ProfileRow {
   id: string;
@@ -172,13 +172,22 @@ export interface Repositories {
   readonly profiles: LocalProfileRepository;
   readonly museums: MuseumRepository;
   readonly halls: HallRepository;
+  readonly cinema: CinemaRepositories;
+  readonly mediaAssets: MediaAssetPort;
 }
 
 export function createRepositories(store: SqlLocalStore): Repositories {
-  const context: RepositoryContext = { db: store, deviceId: store.deviceId, now: () => store.now() };
+  const context: RepositoryContext = {
+    db: store,
+    deviceId: store.deviceId,
+    now: () => store.now(),
+    newId: store.newId,
+  };
   return {
     profiles: createLocalProfileRepository(context),
     museums: createMuseumRepository(context),
     halls: createHallRepository(context),
+    cinema: createCinemaRepositories(context),
+    mediaAssets: createMediaAssetPort(context),
   };
 }

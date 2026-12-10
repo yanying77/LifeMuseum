@@ -19,3 +19,13 @@ export {
   createRepositories,
 } from './repositories';
 export { type RandomFill, createUuidV7 } from './uuid';
+export {
+  type CinemaRepositories,
+  createCatalogWorkRepository,
+  createCinemaRepositories,
+  createMediaBindingRepository,
+  createMemoryRepository,
+  createUserWorkRelationRepository,
+  createViewingEventRepository,
+} from './cinema';
+export { createMediaAssetPort } from './media-assets';

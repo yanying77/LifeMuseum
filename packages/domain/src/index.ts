@@ -1,3 +1,5 @@
+export * from './cinema';
+
 export type Visibility = 'private' | 'link_only' | 'discoverable';
 
 export interface Museum {

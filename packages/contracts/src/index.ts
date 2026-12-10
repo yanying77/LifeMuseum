@@ -52,8 +52,95 @@ export interface HallRepository {
   enable(museumId: string, hallCode: string, sortOrder: number): Promise<void>;
 }
 
+export interface CatalogQuery {
+  readonly query: string;
+  readonly offset?: number;
+  readonly limit?: number;
+  readonly signal?: AbortSignal;
+}
+
+export interface CatalogResult {
+  /** Stable internal ID, usable as a catalog_work primary key. */
+  readonly id: string;
+  readonly title: string;
+  readonly releaseYear: number | null;
+  readonly workType: import('@lifemuseum/domain').WorkType;
+  readonly source: 'fixture' | 'licensed_provider' | 'user';
+  readonly providerNamespace: string | null;
+  readonly providerExternalId: string | null;
+}
+
+export interface CatalogPage {
+  readonly items: readonly CatalogResult[];
+  readonly nextOffset: number | null;
+}
+
 export interface CatalogProvider {
-  search(query: string): Promise<readonly { id: string; title: string }[]>;
+  search(input: CatalogQuery): Promise<CatalogPage>;
+}
+
+export interface CatalogWorkRepository {
+  upsertFixture(item: CatalogResult, tx: TransactionContext): Promise<string>;
+  createUser(
+    input: {
+      id: string;
+      title: string;
+      workType: import('@lifemuseum/domain').WorkType;
+      ownerProfileId: string;
+      originalTitle?: string | null;
+      releaseYear?: number | null;
+    },
+    tx: TransactionContext,
+  ): Promise<string>;
+  findById(id: string): Promise<import('@lifemuseum/domain').CatalogWork | null>;
+  searchLocal(query: string, limit?: number): Promise<readonly import('@lifemuseum/domain').CatalogWork[]>;
+  listMine(museumId: string): Promise<readonly import('@lifemuseum/domain').CatalogWork[]>;
+}
+
+export interface UserWorkRelationRepository {
+  findById(id: string): Promise<import('@lifemuseum/domain').UserWorkRelation | null>;
+  findByWork(museumId: string, catalogWorkId: string): Promise<import('@lifemuseum/domain').UserWorkRelation | null>;
+  save(relation: import('@lifemuseum/domain').UserWorkRelation, tx: TransactionContext): Promise<void>;
+  listMuseumWorks(museumId: string): Promise<readonly {
+    relation: import('@lifemuseum/domain').UserWorkRelation;
+    work: import('@lifemuseum/domain').CatalogWork;
+  }[]>;
+}
+
+export interface MemoryRepository {
+  save(memory: import('@lifemuseum/domain').Memory, tx: TransactionContext): Promise<void>;
+  findById(id: string): Promise<import('@lifemuseum/domain').Memory | null>;
+}
+
+export interface ViewingEventRepository {
+  save(event: import('@lifemuseum/domain').ViewingEvent, tx: TransactionContext): Promise<void>;
+  findById(id: string): Promise<import('@lifemuseum/domain').ViewingEvent | null>;
+  listByRelation(relationId: string): Promise<readonly import('@lifemuseum/domain').ViewingEvent[]>;
+  listByMuseum(museumId: string): Promise<readonly import('@lifemuseum/domain').ViewingEvent[]>;
+  trash(id: string, tx: TransactionContext): Promise<void>;
+  restore(id: string, tx: TransactionContext): Promise<void>;
+  listTrashed(museumId: string): Promise<readonly import('@lifemuseum/domain').ViewingEvent[]>;
+}
+
+export interface MediaBindingRepository {
+  attach(input: {
+    id: string;
+    museumId: string;
+    assetId: string;
+    entityType: string;
+    entityId: string;
+    role: import('./media').MediaRole;
+    sortOrder: number;
+    caption?: string;
+  }, tx: TransactionContext): Promise<string>;
+  listForEntity(entityType: string, entityId: string): Promise<readonly {
+    id: string;
+    assetId: string;
+    role: import('./media').MediaRole;
+    sortOrder: number;
+    caption: string | null;
+  }[]>;
+  listByMuseum(museumId: string): Promise<readonly { assetId: string; entityType: string; entityId: string }[]>;
 }
 
 export type { MediaKind, MediaRole, StagedMedia, MediaAssetRecord, MediaFilePort, MediaAssetPort, MediaBindingPort } from './media';

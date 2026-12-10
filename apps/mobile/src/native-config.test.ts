@@ -7,9 +7,20 @@ test('rejects a Development Build config that omits SQLCipher', () => {
   assert.ok(errors.some((error) => error.includes('SQLCipher')));
 });
 
-test('accepts both native SQLite encryption and development client plugins', () => {
+test('accepts native SQLite encryption, development client and image picker plugins', () => {
+  const errors = validateNativeConfig({
+    plugins: [
+      'expo-dev-client',
+      'expo-image-picker',
+      ['expo-sqlite', { useSQLCipher: true }],
+    ],
+  });
+  assert.deepEqual(errors, []);
+});
+
+test('rejects a config that omits the image picker needed by the cinema hall', () => {
   const errors = validateNativeConfig({
     plugins: ['expo-dev-client', ['expo-sqlite', { useSQLCipher: true }]],
   });
-  assert.deepEqual(errors, []);
+  assert.ok(errors.some((error) => error.includes('expo-image-picker')));
 });

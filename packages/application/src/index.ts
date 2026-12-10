@@ -2,6 +2,22 @@ import { createMuseum, type Museum } from '@lifemuseum/domain';
 import type { LocalStore, MuseumRepository } from '@lifemuseum/contracts';
 export { importMedia } from './media';
 export {
+  type CinemaPorts,
+  type CinemaSnapshot,
+  type RecordViewingInput,
+  type RecordViewingResult,
+  type TimelineEntry,
+  buildCinemaSnapshot,
+  createUserCinemaWork,
+  importViewingMedia,
+  listCinemaTimeline,
+  persistCatalogResult,
+  recordViewing,
+  restoreViewing,
+  setWorkRelation,
+  trashViewing,
+} from './cinema';
+export {
   type BootstrapInput,
   type BootstrapResult,
   bootstrapLocalMuseum,

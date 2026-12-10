@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@lifemuseum/application": "workspace:*",
+    "@lifemuseum/catalog-fixture": "workspace:*",
     "@lifemuseum/contracts": "workspace:*",
     "@lifemuseum/domain": "workspace:*",
     "@lifemuseum/hall-registry": "workspace:*",
