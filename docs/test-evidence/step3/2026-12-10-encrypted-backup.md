@@ -88,3 +88,12 @@ pnpm verify
 ## 结论
 
 Step 3 的代码与自动化层面已完成：`.lifemuseum` V1 格式、加密归档、逻辑快照、原子恢复、媒体补偿和两端界面都已接入；SQLite/PGlite 共享契约与 Web 真实浏览器导出→检查→恢复流程通过。下一步可进入真机 Gate 或其他展厅；真机测试继续按用户要求延后。
+
+## 提交与 CI
+
+- Commit：`cadae9c feat: add encrypted .lifemuseum backup and restore`，已推送到 `main`。
+- GitHub Actions：[run 48485345607](https://github.com/yanying77/LifeMuseum/actions/runs/48485345607)，overall `success`。
+  - `workspace`：success。
+  - `ios-project`：success。
+  - `android-apk`：skipped（手动工作流条件未触发）。
+  - `ios-simulator`：skipped（手动工作流条件未触发）。
