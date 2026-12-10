@@ -85,3 +85,12 @@ pnpm verify
 ## 结论
 
 VS-01 的本地闭环在代码与自动化层面完成：两端共用同一套仓储与用例，SQLite 与 PGlite 语义一致，Web 端真实浏览器点击流程通过，Mobile 端完成到可导出 JS bundle 的程度。下一步可以进入 `.lifemuseum` 备份与恢复，把本轮的影视快照纳入往返验证；真机测试继续按用户要求延后。
+
+## 提交与 CI
+
+- Commit：`ea78220 feat: add cinema vertical slice`，已推送到 `main`。
+- GitHub Actions：[run 48478322776](https://github.com/yanying77/LifeMuseum/actions/runs/48478322776)。
+  - `workspace`：success。
+  - `ios-project`：success。
+  - `android-apk`：skipped（手动工作流条件未触发）。
+  - `ios-simulator`：skipped（手动工作流条件未触发）。
