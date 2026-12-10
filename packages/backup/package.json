@@ -1,0 +1,16 @@
+{
+  "name": "@lifemuseum/backup",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx --test src/*.test.ts",
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.5.0",
+    "@noble/hashes": "2.5.0"
+  }
+}

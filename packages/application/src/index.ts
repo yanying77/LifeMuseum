@@ -1,6 +1,8 @@
 import { createMuseum, type Museum } from '@lifemuseum/domain';
 import type { LocalStore, MuseumRepository } from '@lifemuseum/contracts';
 export { importMedia } from './media';
+export { createApplicationBackupService } from './backup';
+export type { BackupPorts, BackupProgress, BackupService, BackupSummary } from './backup';
 export {
   type CinemaPorts,
   type CinemaSnapshot,

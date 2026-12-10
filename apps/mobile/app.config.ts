@@ -17,6 +17,7 @@ export default function appConfig({ config }: ConfigContext): ExpoConfig {
       ['expo-sqlite', { useSQLCipher: true }],
       'expo-secure-store',
       'expo-image-picker',
+      'expo-sharing',
     ],
   };
 }

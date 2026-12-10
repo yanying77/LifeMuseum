@@ -27,6 +27,7 @@ export default function Page() {
         <nav className="site-navigation" aria-label="主导航">
           <Link href="/" aria-current="page">博物馆</Link>
           <Link href="/cinema">影视馆</Link>
+          <Link href="/backup">备份与恢复</Link>
         </nav>
         <span className="build-note">{status === 'ready' ? '本地建馆中' : 'PHASE 00 · 建馆进行中'}</span>
       </header>
@@ -134,8 +135,8 @@ export default function Page() {
             <aside className="local-note">
               <span className="note-icon" aria-hidden="true">✳</span>
               <p>
-                这些记录只保存在当前浏览器里。清理站点数据、使用无痕窗口或更换设备都会让它们消失，
-                而备份与恢复还没有接进来 —— 在它完成之前，请不要把唯一的生活记录放在这里。
+                这些记录只保存在当前浏览器里。清理站点数据、使用无痕窗口或更换设备都会让它们消失。
+                请定期导出加密备份，并把它保存在不依赖当前浏览器的地方。
               </p>
             </aside>
 

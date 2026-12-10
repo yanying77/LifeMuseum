@@ -671,7 +671,7 @@ export default function CinemaScreen() {
         )}
 
         <Text style={[styles.note, { color: palette.color.muted }]}>
-          记录只保存在这台设备上。备份与恢复还没有接进来 —— 在它完成之前，请不要把唯一的生活记录放在这里。
+          记录只保存在这台设备上。请定期到备份页导出加密备份，不要把唯一的生活记录留在一台设备里。
         </Text>
       </ScrollView>
 

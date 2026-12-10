@@ -9,6 +9,8 @@
   "expoCrypto": "57.0.4",
   "expoFileSystem": "57.0.7",
   "expoImagePicker": "57.0.22",
+  "expoSharing": "57.0.27",
+  "expoDocumentPicker": "57.0.3",
   "next": "16.3.3",
   "pglite": "0.6.1",
   "fastify": "5.12.4",
@@ -16,7 +18,8 @@
   "nativeBuildStatus": "baseline-9e74cbf-built; current-code-android-js-bundle-exported; development-build-with-image-picker-required; device-runtime-not-tested",
   "webStorageSpike": "pglite-idb-chromium-subset-passed; cross-browser-gate-not-tested",
   "nodeArchiveSha256": "158f7685b44de51f6c0df1d153526cbcd3e1bc739a8dfc607721cef75de9e541",
-  "lockfileSha256": "8fce8c4ce5053a35e318994f861b95e2b524c87409e0cc239d16339c4feb055b",
+  "lockfileSha256": "261fe5c9eaae9dfc7f5404cef991ae89b22985228854ed32dc1059b0c9388b2e",
   "localStore": "sqlite-v0-shared-contract-passed; pglite-v0-shared-contract-passed",
-  "cinemaVerticalSlice": "sqlite-and-pglite-cinema-contracts-passed; web-browser-smoke-passed; mobile-ui-bundled-not-device-tested"
+  "cinemaVerticalSlice": "sqlite-and-pglite-cinema-contracts-passed; web-browser-smoke-passed; mobile-ui-bundled-not-device-tested",
+  "encryptedBackup": "lifemuseum-v1-argon2id-aes256gcm; sqlite-and-pglite-backup-contracts-passed; device-file-flow-not-tested"
 }

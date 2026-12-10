@@ -15,6 +15,7 @@ export interface MuseumContextValue {
   readonly entrances: readonly HallEntrance[];
   readonly saving: boolean;
   createMuseum(name: string): Promise<void>;
+  refresh(): Promise<void>;
 }
 
 const MuseumContext = createContext<MuseumContextValue | null>(null);
@@ -44,35 +45,40 @@ export function MuseumProvider({ children }: { children: ReactNode }) {
   const [entrances, setEntrances] = useState<readonly HallEntrance[]>([]);
   const [saving, setSaving] = useState(false);
 
+  const load = useCallback(async () => {
+    const handle = await getMobileStore();
+    const existingProfile = await handle.repositories.profiles.findPrimary();
+    const existingMuseum = existingProfile
+      ? await handle.repositories.museums.findPrimaryByProfile(existingProfile.id)
+      : null;
+    if (!existingProfile || !existingMuseum) {
+      setProfile(null);
+      setMuseum(null);
+      setEntrances([]);
+      setStatus('onboarding');
+      return;
+    }
+    const existingEntrances = await handle.repositories.halls.listForMuseum(existingMuseum.id);
+    setProfile(existingProfile);
+    setMuseum(existingMuseum);
+    setEntrances(existingEntrances);
+    setStatus('ready');
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
-      try {
-        const handle = await getMobileStore();
-        const existingProfile = await handle.repositories.profiles.findPrimary();
-        const existingMuseum = existingProfile
-          ? await handle.repositories.museums.findPrimaryByProfile(existingProfile.id)
-          : null;
-        if (!existingProfile || !existingMuseum) {
-          if (!cancelled) setStatus('onboarding');
-          return;
-        }
-        const existingEntrances = await handle.repositories.halls.listForMuseum(existingMuseum.id);
-        if (cancelled) return;
-        setProfile(existingProfile);
-        setMuseum(existingMuseum);
-        setEntrances(existingEntrances);
-        setStatus('ready');
-      } catch (cause) {
-        if (cancelled) return;
-        setError(cause instanceof Error ? cause.message : '本地数据库无法打开');
-        setStatus('error');
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void load().catch((cause) => {
+      if (cancelled) return;
+      setError(cause instanceof Error ? cause.message : '本地数据库无法打开');
+      setStatus('error');
+    });
+    return () => { cancelled = true; };
+  }, [load]);
+
+  const refresh = useCallback(async () => {
+    setError(null);
+    await load();
+  }, [load]);
 
   const createMuseum = useCallback(async (name: string) => {
     setSaving(true);
@@ -102,8 +108,8 @@ export function MuseumProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<MuseumContextValue>(
-    () => ({ status, error, profile, museum, entrances, saving, createMuseum }),
-    [status, error, profile, museum, entrances, saving, createMuseum],
+    () => ({ status, error, profile, museum, entrances, saving, createMuseum, refresh }),
+    [status, error, profile, museum, entrances, saving, createMuseum, refresh],
   );
 
   return <MuseumContext.Provider value={value}>{children}</MuseumContext.Provider>;

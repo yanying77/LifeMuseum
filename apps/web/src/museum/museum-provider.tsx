@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { bootstrapLocalMuseum } from '@lifemuseum/application';
 import type { HallEntrance } from '@lifemuseum/contracts';
 import type { LocalProfile, Museum } from '@lifemuseum/domain';
@@ -17,6 +17,7 @@ export interface MuseumContextValue {
   readonly entrances: readonly HallEntrance[];
   readonly saving: boolean;
   createMuseum(name: string): Promise<void>;
+  refresh(): Promise<void>;
 }
 
 const MuseumContext = createContext<MuseumContextValue | null>(null);
@@ -34,7 +35,7 @@ function detectLocale(): string {
   return /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(language) ? language : 'zh-CN';
 }
 
-export function MuseumProvider({ children }: { children: React.ReactNode }) {
+export function MuseumProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<MuseumStatus>('loading');
   const [error, setError] = useState<string | null>(null);
   const [profile, setProfile] = useState<LocalProfile | null>(null);
@@ -42,37 +43,40 @@ export function MuseumProvider({ children }: { children: React.ReactNode }) {
   const [entrances, setEntrances] = useState<readonly HallEntrance[]>([]);
   const [saving, setSaving] = useState(false);
 
+  const load = useCallback(async () => {
+    const handle = await getWebStore();
+    const existingProfile = await handle.repositories.profiles.findPrimary();
+    const existingMuseum = existingProfile
+      ? await handle.repositories.museums.findPrimaryByProfile(existingProfile.id)
+      : null;
+    if (!existingProfile || !existingMuseum) {
+      setProfile(null);
+      setMuseum(null);
+      setEntrances([]);
+      setStatus('onboarding');
+      return;
+    }
+    const existingEntrances = await handle.repositories.halls.listForMuseum(existingMuseum.id);
+    setProfile(existingProfile);
+    setMuseum(existingMuseum);
+    setEntrances(existingEntrances);
+    setStatus('ready');
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
-      try {
-        const handle = await getWebStore();
-        const existingProfile = await handle.repositories.profiles.findPrimary();
-        if (!existingProfile) {
-          if (!cancelled) setStatus('onboarding');
-          return;
-        }
-        const existingMuseum = await handle.repositories.museums.findPrimaryByProfile(existingProfile.id);
-        if (!existingMuseum) {
-          if (!cancelled) setStatus('onboarding');
-          return;
-        }
-        const existingEntrances = await handle.repositories.halls.listForMuseum(existingMuseum.id);
-        if (cancelled) return;
-        setProfile(existingProfile);
-        setMuseum(existingMuseum);
-        setEntrances(existingEntrances);
-        setStatus('ready');
-      } catch (cause) {
-        if (cancelled) return;
-        setError(cause instanceof Error ? cause.message : '本地数据库无法打开');
-        setStatus('error');
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void load().catch((cause) => {
+      if (cancelled) return;
+      setError(cause instanceof Error ? cause.message : '本地数据库无法打开');
+      setStatus('error');
+    });
+    return () => { cancelled = true; };
+  }, [load]);
+
+  const refresh = useCallback(async () => {
+    setError(null);
+    await load();
+  }, [load]);
 
   const createMuseum = useCallback(async (name: string) => {
     setSaving(true);
@@ -101,9 +105,9 @@ export function MuseumProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const value = useMemo<MuseumContextValue>(
-    () => ({ status, error, profile, museum, entrances, saving, createMuseum }),
-    [status, error, profile, museum, entrances, saving, createMuseum],
+  const value = useMemo(
+    () => ({ status, error, profile, museum, entrances, saving, createMuseum, refresh }),
+    [status, error, profile, museum, entrances, saving, createMuseum, refresh],
   );
 
   return <MuseumContext.Provider value={value}>{children}</MuseumContext.Provider>;

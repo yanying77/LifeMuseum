@@ -135,3 +135,37 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .viewer-panel img { max-width: 100%; max-height: 76vh; border-radius: 14px; }
 @media (max-width: 700px) { .inline-form, .record-form { grid-template-columns: 1fr; } .inline-form label, .record-form label { margin-top: 6px; } .timeline-list li { grid-template-columns: 1fr; gap: 6px; } .cinema-page { padding-top: 24px; } }
 @media (prefers-reduced-motion: reduce) { .result-card { transition: none; } }
+
+/* --- Step 3: encrypted backup and restore --- */
+.backup-page { padding-top: 56px; }
+.backup-page .cinema-head p { max-width: 760px; }
+.backup-section { padding: 44px 0; border-bottom: 1px solid var(--lm-color-border); }
+.backup-section h2 { font-family: var(--lm-font-display); font-size: clamp(1.5rem, 2.6vw, 2.2rem); font-weight: 500; letter-spacing: -.035em; margin: 0 0 18px; }
+.backup-section label { display: block; margin: 20px 0 8px; font-size: .72rem; letter-spacing: .12em; color: var(--lm-color-muted); }
+.backup-section input[type="password"], .backup-section input[type="file"] {
+  width: 100%; max-width: 560px; min-height: 50px; padding: 10px 14px; font: inherit; font-size: .92rem;
+  color: var(--lm-color-text); background: var(--lm-color-surface);
+  border: 1px solid var(--lm-color-border); border-radius: 12px;
+}
+.backup-section input[type="file"] { padding: 12px 14px; }
+.backup-section .primary-action, .backup-section .danger-action { margin-top: 22px; }
+.danger-action {
+  min-height: 50px; padding: 0 26px; font: inherit; font-size: .95rem;
+  color: #fff; background: #a33b2e; border: 1px solid transparent; border-radius: 999px; cursor: pointer;
+}
+.danger-action:hover { opacity: .9; }
+.danger-action:disabled { opacity: .55; cursor: progress; }
+.backup-summary {
+  display: grid; gap: 8px; margin-top: 24px; padding: 20px; max-width: 720px;
+  border: 1px solid var(--lm-color-border); border-radius: var(--lm-component-card-radius);
+  background: var(--lm-color-surface); font-size: .84rem; line-height: 1.6;
+}
+.backup-summary strong { font-family: var(--lm-font-display); font-size: 1.08rem; font-weight: 500; }
+.backup-summary span { color: var(--lm-color-muted); overflow-wrap: anywhere; }
+.backup-summary .danger-action { justify-self: start; }
+.backup-page > .success-note, .backup-page > .state-error { margin-top: 24px; }
+@media (max-width: 600px) {
+  .backup-page { padding-top: 24px; }
+  .backup-section { padding: 32px 0; }
+  .backup-section .primary-action, .backup-section .danger-action { width: 100%; }
+}

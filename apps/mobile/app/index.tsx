@@ -143,8 +143,12 @@ export default function Home() {
             ))}
 
             <Text style={[styles.note, { color: palette.color.muted }]}>
-              记录只保存在这台设备上。备份与恢复还没有接进来 —— 在它完成之前，请不要把唯一的生活记录放在这里。
+              记录只保存在这台设备上。请定期导出加密备份，不要把唯一的生活记录留在一台设备里。
             </Text>
+
+            <Link href="/backup" style={[styles.cardLink, { color: palette.color.action }]}>
+              备份与恢复 ↗
+            </Link>
 
             {__DEV__ && (
               <Link href="/storage-spike" style={[styles.devLink, { color: palette.color.action }]}>

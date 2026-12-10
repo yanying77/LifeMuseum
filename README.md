@@ -34,9 +34,11 @@
 
 `packages/catalog-fixture`：影视馆合成目录；只用于本地纵向切片，不含真实海报或商业数据。
 
+`packages/backup`：`.lifemuseum` V1 加密备份格式、Argon2id + AES-256-GCM 归档、逻辑数据库快照与原子恢复。
+
 ## 原生 Development Build
 
-`apps/mobile/eas.json` 已提供 Android APK 和 iOS 真机 development profiles；`app.config.ts` 配置 `expo-dev-client`、`expo-sqlite.useSQLCipher: true` 与 `expo-image-picker`（影视馆截图导入）。`pnpm check:native` 会解析 Expo 配置。GitHub Actions 手动工作流包含 Android APK 与无签名 iOS 模拟器 Development Build 构建；加入 image picker 后仍需重建 Development Build。
+`apps/mobile/eas.json` 已提供 Android APK 和 iOS 真机 development profiles；`app.config.ts` 配置 `expo-dev-client`、`expo-sqlite.useSQLCipher: true`、`expo-image-picker`（影视馆截图导入）与 `expo-sharing`（备份文件导出）。`pnpm check:native` 会解析 Expo 配置。GitHub Actions 手动工作流包含 Android APK 与无签名 iOS 模拟器 Development Build 构建；加入 image picker 和 sharing 后仍需重建 Development Build。
 
 本仓库尚不能凭配置文件宣称 SQLCipher Gate PASS。真实二进制、安装、`PRAGMA cipher_version`、密钥生命周期、迁移、备份和恢复仍需 EAS/本地构建与真机测试。详细状态见 [Development Build 证据](./docs/test-evidence/development-build/README.md)。
 
@@ -55,6 +57,14 @@ Web 使用 `idb://lifemuseum-v0`；Mobile 使用 SQLCipher 数据库，key 保�
 影视馆已经在 Web 与 Mobile 两端建成可用闭环：合成目录搜索、自建作品、关系标记、观看记录、截图导入、人生时间线投影、垃圾箱与恢复。公共目录只提供作品名称与测试数据；影评、截图、观看时间等都写在本地博物馆自己的数据库里。
 
 Web 媒体文件保存在独立 IndexedDB object store；Mobile 通过 `expo-image-picker` 选择图片、`expo-file-system` 写入应用文档目录，数据库只保存相对路径与 SHA-256。两端与共享仓储/用例一起通过契约测试；Web 端另做了真实浏览器点击验证。真机运行与新增插件后的 Development Build 仍未做，详见 [VS-01 证据](./docs/test-evidence/vs-01/2026-12-10-cinema-vertical-slice.md)。
+
+## Step 3：`.lifemuseum` 加密备份与原子恢复
+
+Web 和 Mobile 的“备份与恢复”页都会导出一个版本化 `.lifemuseum` 容器：Argon2id 从用户口令派生密钥，每个内部帧使用独立的随机 nonce 做 AES-256-GCM 加密，容器包含 manifest、数据库逻辑快照、媒体帧和完整性标记。口令只存在于内存，不保存、不上传、没有找回后门。
+
+恢复时先校验 AEAD、manifest、哈希、条目数量和大小上限，再检查当前库完整性；媒体文件带补偿写入，数据库快照在单个事务内替换，恢复后再次做完整性检查。错误口令、被篡改文件和结构非法容器都会 generic-fail，不向当前数据库写入任何数据。
+
+Web 通过系统下载导出、通过本地文件选择导入；Mobile 通过 `expo-sharing` 导出到系统分享目标、通过 `expo-document-picker` 导入。两端共用 `packages/backup` 与 `packages/test-kit` 的备份契约测试。验证结果见 [Step 3 证据](./docs/test-evidence/step3/2026-12-10-encrypted-backup.md)。
 
 ## 安全边界
 

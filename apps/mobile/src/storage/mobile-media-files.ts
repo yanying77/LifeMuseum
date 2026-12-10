@@ -48,6 +48,34 @@ export function resolveCommittedFile(relativePath: string): File | null {
   return file.exists ? file : null;
 }
 
+function resolveWritableFile(relativePath: string): File {
+  const parts = mediaRelativePathParts(relativePath);
+  let directory = committedDirectory;
+  ensureDirectory(directory);
+  for (const part of parts.slice(0, -1)) {
+    directory = new Directory(directory, part);
+    ensureDirectory(directory);
+  }
+  return new File(directory, fileNameFrom(parts));
+}
+
+/** Backup adapter: read committed bytes from the same document directory. */
+export async function readBackupMediaBytes(relativePath: string): Promise<Uint8Array | null> {
+  const file = resolveCommittedFile(relativePath);
+  return file ? await file.bytes() : null;
+}
+
+export async function writeBackupMediaBytes(relativePath: string, bytes: Uint8Array): Promise<void> {
+  const file = resolveWritableFile(relativePath);
+  file.create({ intermediates: true, overwrite: true });
+  file.write(bytes);
+}
+
+export async function removeBackupMediaFile(relativePath: string): Promise<void> {
+  const file = resolveCommittedFile(relativePath);
+  if (file) file.delete();
+}
+
 export const mobileMediaFiles: MediaFilePort<MobileImageSource> = {
   async stage(source) {
     const encoded = stripBase64DataUrl(source.base64.trim());

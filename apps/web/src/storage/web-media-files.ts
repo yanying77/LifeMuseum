@@ -110,3 +110,18 @@ export async function readMediaBlob(relativePath: string): Promise<Blob | null> 
     db.close();
   }
 }
+
+/** Backup adapter: committed media bytes stay in the same object store. */
+export async function readMediaBytes(relativePath: string): Promise<Uint8Array | null> {
+  const blob = await readMediaBlob(relativePath);
+  if (!blob) return null;
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+export async function writeMediaBytes(relativePath: string, bytes: Uint8Array): Promise<void> {
+  await put(relativePath, new Blob([Uint8Array.from(bytes)]));
+}
+
+export async function removeMediaKey(relativePath: string): Promise<void> {
+  await remove(relativePath);
+}
