@@ -108,3 +108,16 @@ Expo native config verified for com.lifemuseum.phase0 / com.lifemuseum.phase0.
 - `TravelEvent → PlaceVisit → Memory → Media` 未实现；本轮只做地理关系。
 - POI 搜索、路线规划、自动定位、轨迹与他人位置数据不采集。
 - 跨浏览器存储与云同步未测试；云同步仍属于后续阶段。
+
+## CI
+
+实现提交：`61d426b feat: add travel hall geo relations and regional map spike`，已推送 `main`。
+
+GitHub Actions run `48493688335` completed / success：
+
+- `workspace`：success
+- `ios-project`：success
+- `android-apk`：skipped（手动工作流）
+- `ios-simulator`：skipped（手动工作流）
+
+CI URL：https://github.com/yanying77/LifeMuseum/actions/runs/48493688335
