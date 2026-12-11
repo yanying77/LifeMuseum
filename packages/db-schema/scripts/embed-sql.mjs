@@ -4,6 +4,8 @@ import { join } from 'node:path';
 const root = join(import.meta.dirname, '..');
 
 const targets = [
+  { sqlPath: 'migrations/sqlite/0002_travel.sql', outPath: 'src/generated/sqlite-travel.ts', exportName: 'sqliteTravelSql' },
+  { sqlPath: 'migrations/postgres/0002_travel.pg.sql', outPath: 'src/generated/postgres-travel.ts', exportName: 'postgresTravelSql' },
   {
     sqlPath: 'migrations/sqlite/0001_schema_v0.sql',
     outPath: 'src/generated/sqlite-v0.ts',

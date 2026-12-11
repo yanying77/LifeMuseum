@@ -100,7 +100,8 @@ async function mediaEntries(ports: BackupPorts): Promise<{
 function validateDatabaseSnapshot(value: unknown, expectedSchema: number): DatabaseSnapshot {
   if (!value || typeof value !== 'object') throw new BackupError('VALIDATION_FAILED', '备份数据库快照无效');
   const snapshot = value as { schemaVersion?: unknown; tables?: unknown };
-  if (snapshot.schemaVersion !== expectedSchema) {
+  const legacy = snapshot.schemaVersion === 1 && expectedSchema === 2;
+  if (snapshot.schemaVersion !== expectedSchema && !legacy) {
     throw new BackupError('UNSUPPORTED', '备份的 schema 版本与当前应用不兼容');
   }
   if (!snapshot.tables || typeof snapshot.tables !== 'object') {
@@ -108,6 +109,10 @@ function validateDatabaseSnapshot(value: unknown, expectedSchema: number): Datab
   }
   const tables = snapshot.tables as Record<string, unknown>;
   for (const definition of BACKUP_TABLES) {
+    if (legacy && (definition.name === 'travel_event' || definition.name === 'place_visit')) {
+      if (tables[definition.name] !== undefined) throw new BackupError('VALIDATION_FAILED', '旧版备份不应包含旅行新表');
+      tables[definition.name] = { columns: [...definition.columns], rows: [] };
+    }
     const table = tables[definition.name] as { columns?: unknown; rows?: unknown } | undefined;
     if (!table || !Array.isArray(table.columns) || !Array.isArray(table.rows)) {
       throw new BackupError('VALIDATION_FAILED', `备份缺少表：${definition.name}`);
@@ -151,11 +156,13 @@ function recordOperation(ports: BackupPorts, input: {
 async function applyDatabaseSnapshot(ports: BackupPorts, snapshot: DatabaseSnapshot): Promise<void> {
   await ports.store.transaction(async () => {
     for (const name of BACKUP_DELETE_ORDER) {
-      await ports.store.run(`DELETE FROM ${name}`);
+      // Keep the target dialect's reviewed migration checksums, including V1->V2 upgrades.
+      if (name !== 'schema_migration') await ports.store.run(`DELETE FROM ${name}`);
     }
 
     const deferred = new Map<string, Map<string, SqlValue>>();
     for (const definition of BACKUP_TABLES) {
+      if (definition.name === 'schema_migration') continue;
       const table = snapshot.tables[definition.name];
       if (!table) throw new BackupError('VALIDATION_FAILED', `Missing table in snapshot: ${definition.name}`);
       const primaryIndex = definition.columns.indexOf(definition.primaryKey);

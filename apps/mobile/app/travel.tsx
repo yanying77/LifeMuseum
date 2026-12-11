@@ -34,6 +34,7 @@ import { GEO_FIXTURE } from '@lifemuseum/geo-fixture';
 import { useMuseum } from '../src/museum/museum-provider';
 import { getMobileStore } from '../src/museum/store-singleton';
 import { createMobileTravelPorts } from '../src/museum/travel-ports';
+import { MobileTravelJournal } from '../src/museum/travel-journal';
 
 const RELATION_LABELS: Record<GeoRelationState, string> = {
   visited: '去过',
@@ -58,7 +59,7 @@ type MobilePorts = ReturnType<typeof createMobileTravelPorts>;
 
 export default function TravelScreen() {
   const palette = nativeTokens[useColorScheme() === 'dark' ? 'dark' : 'light'];
-  const { status: museumStatus, museum } = useMuseum();
+  const { status: museumStatus, museum, profile } = useMuseum();
   const worldGlobe = useMemo(() => createDeferredWorldGlobeAdapter(), []);
   const regionalMap = useMemo(() => createTencentRegionalMapAdapter(), []);
 
@@ -174,7 +175,7 @@ export default function TravelScreen() {
           旅游馆
         </Text>
         <Text style={[styles.copy, { color: palette.color.muted }]}>
-          先记录地点关系。一次旅行、一个地点和一段记忆会在后续步骤中分开保存，不在这里混成一条。
+          把去过的地方，变成可以回看的旅途。一次旅行、到访地点和记忆分别保存，照片只留在本机。
         </Text>
 
         <View style={[styles.adapterNote, { borderColor: palette.color.border, backgroundColor: palette.color.surface }]}>
@@ -207,6 +208,7 @@ export default function TravelScreen() {
 
         {museumStatus === 'ready' && (
           <>
+            {museum && <MobileTravelJournal museumId={museum.id} units={snapshot.units} timezoneId={profile?.timezoneId ?? 'Asia/Shanghai'} />}
             <Text style={[styles.sectionTitle, { color: palette.color.text }]}>选择地点</Text>
             <TextInput
               value={query}

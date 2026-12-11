@@ -24,6 +24,7 @@ import { GEO_FIXTURE } from '@lifemuseum/geo-fixture';
 import { useMuseum } from '../../src/museum/museum-provider';
 import { getWebStore } from '../../src/museum/store-singleton';
 import { createWebTravelPorts } from '../../src/museum/travel-ports';
+import { TravelJournal } from '../../src/museum/travel-journal';
 import {
   createRegionalMap,
   loadTencentMapSdk,
@@ -53,7 +54,7 @@ const LEVEL_LABELS: Record<GeoLevel, string> = {
 type MapState = 'idle' | 'loading' | 'ready' | 'error';
 
 export default function TravelPage() {
-  const { status: museumStatus, museum } = useMuseum();
+  const { status: museumStatus, museum, profile } = useMuseum();
   const worldGlobe = useMemo(() => createDeferredWorldGlobeAdapter(), []);
   const regionalMap = useMemo(() => createTencentRegionalMapAdapter(), []);
 
@@ -152,8 +153,8 @@ export default function TravelPage() {
     void loadTencentMapSdk().then((TMap) => {
       if (cancelled || !mapContainerRef.current) return;
       handle = createRegionalMap(mapContainerRef.current, TMap, mapPoints, (relationId) => {
-        setSelectedId(relationId);
         const relation = snapshot.relations.find((item) => item.id === relationId);
+        if (relation) setSelectedId(relation.geoUnitId);
         const coordinates = relation
           ? unitById.get(relation.geoUnitId)?.coordinates
           : undefined;
@@ -221,14 +222,14 @@ export default function TravelPage() {
           <Link href="/travel" aria-current="page">旅游馆</Link>
           <Link href="/backup">备份与恢复</Link>
         </nav>
-        <span className="build-note">HALL 06 · TRAVEL SPIKE</span>
+        <span className="build-note">HALL 06 · TRAVEL STORIES</span>
       </header>
 
       <main id="main" className="museum-page travel-page">
         <div className="cinema-head">
           <span className="section-kicker">HALL 06 · GEO RELATIONS</span>
           <h1>旅游馆</h1>
-          <p>先把“去过、居住过、想去、下一站”这些关系安静地记下来。地图只是入口，不是这段记录的主体。</p>
+          <p>把去过的地方，变成可以回看的旅途。日期、文字、照片，和那些不愿忘记的瞬间。</p>
         </div>
 
         <section className="travel-adapters" aria-labelledby="adapter-title">
@@ -253,6 +254,7 @@ export default function TravelPage() {
 
         {museumStatus === 'ready' && (
           <>
+            {museum && <TravelJournal museumId={museum.id} units={snapshot.units} timezoneId={profile?.timezoneId ?? 'Asia/Shanghai'} />}
             <section className="travel-map-section" aria-labelledby="travel-map-title">
               <div className="travel-section-heading">
                 <div>

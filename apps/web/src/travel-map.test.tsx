@@ -5,6 +5,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import TravelPage from '../app/travel/page.js';
 import { MuseumProvider } from '../src/museum/museum-provider.js';
 import { TMAP_PROXY_SERVICE_HOST, TMAP_SDK_URL } from '../src/museum/tmap.js';
+import { TravelJournal } from './museum/travel-journal.js';
+import { GEO_FIXTURE } from '@lifemuseum/geo-fixture';
+
+test('travel journal exposes a real recording action and recoverable trash without fake saved data', () => {
+  const html = renderToStaticMarkup(createElement(TravelJournal, { museumId: 'test', timezoneId: 'Asia/Shanghai', units: GEO_FIXTURE }));
+  assert.match(html, /记录一次旅行/);
+  assert.match(html, /旅行垃圾箱（0）/);
+  assert.match(html, /正在打开旅行档案/);
+  assert.doesNotMatch(html, /class="trip-card"/);
+});
 
 test('Tencent Maps loader uses the proxy without a front-end key', () => {
   assert.equal(TMAP_SDK_URL, 'https://map.qq.com/api/gljs?v=1.exp');

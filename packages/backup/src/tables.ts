@@ -78,6 +78,14 @@ export const BACKUP_TABLES: readonly TableDefinition[] = [
     columns: ['id', 'museum_id', 'media_asset_id', 'entity_type', 'entity_id', 'role', 'caption', 'sort_order', 'lifecycle_state', 'row_version', 'origin_device_id', 'created_at', 'updated_at', 'deleted_at'],
   },
   {
+    name: 'travel_event', primaryKey: 'id',
+    columns: ['id', 'museum_id', 'memory_id', 'title', 'started_on', 'ended_on', 'timezone_id', 'note', 'row_version', 'origin_device_id', 'created_at', 'updated_at', 'deleted_at'],
+  },
+  {
+    name: 'place_visit', primaryKey: 'id',
+    columns: ['id', 'travel_event_id', 'geo_unit_id', 'memory_id', 'visited_on', 'note', 'sort_order', 'row_version', 'origin_device_id', 'created_at', 'updated_at', 'deleted_at'],
+  },
+  {
     name: 'backup_operation', primaryKey: 'id',
     columns: ['id', 'operation_type', 'format_version', 'schema_version', 'status', 'record_count', 'media_count', 'media_bytes', 'container_hash_sha256', 'error_code', 'started_at', 'completed_at'],
   },
@@ -85,6 +93,8 @@ export const BACKUP_TABLES: readonly TableDefinition[] = [
 
 /** Leaf-first: no delete violates a RESTRICT foreign key. */
 export const BACKUP_DELETE_ORDER: readonly string[] = [
+  'place_visit',
+  'travel_event',
   'viewing_event',
   'activity_record',
   'media_binding',

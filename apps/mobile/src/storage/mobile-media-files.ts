@@ -90,11 +90,9 @@ export const mobileMediaFiles: MediaFilePort<MobileImageSource> = {
     staged.create({ intermediates: true, overwrite: true });
     staged.write(encoded, { encoding: 'base64' });
 
-    const sha256 = await Crypto.digestStringAsync(
-      Crypto.CryptoDigestAlgorithm.SHA256,
-      encoded,
-      { encoding: Crypto.CryptoEncoding.HEX },
-    );
+    // Hash committed binary bytes, not their base64 text: backups verify byte-for-byte.
+    const digest = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, Uint8Array.from(await staged.bytes()));
+    const sha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
     const media: StagedMedia = {
       token,

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import '@lifemuseum/design-tokens/web';
 import './museum.css';
+import './exhibition/exhibition.css';
 import { MuseumProvider } from '../src/museum/museum-provider';
 
 export const metadata: Metadata = {

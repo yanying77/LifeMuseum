@@ -17,6 +17,9 @@ import { BACKUP_TABLES, BackupError, encodeArchive, type BackupMediaPort, type B
 import type { MediaFilePort } from '@lifemuseum/contracts';
 import { createUuidV7 } from '@lifemuseum/local-store';
 import { createCinemaPorts } from './cinema-contract';
+import { createTravelPorts } from './geo-contract';
+import { persistGeoFixtures, recordTravel, importTravelMedia, listTravelTimeline, setTravelTrashed } from '@lifemuseum/application';
+import { GEO_FIXTURE } from '@lifemuseum/geo-fixture';
 import type { StoreHandle } from './contract';
 import { nodeRandomFill } from './node-sqlite-driver';
 
@@ -203,6 +206,69 @@ function makeArchiveInput(relativePath: string, mediaBytes: number) {
 export function runBackupContract(options: BackupContractOptions): void {
   const scope = options.name;
 
+  test(`${scope}: travel records, visits and deduplicated media survive backup and reopen`, async () => {
+    const source = await options.create();
+    const target = await options.create();
+    const sourceMedia = createMediaHarness();
+    const targetMedia = createMediaHarness();
+    let reopened: StoreHandle | null = null;
+    try {
+      const seeded = await seedCinema(source, sourceMedia);
+      const ports = createTravelPorts(source);
+      await persistGeoFixtures(ports, GEO_FIXTURE);
+      const input = { museumId: seeded.museum.id, title: '杭州旅行', startedOn: '2026-10-01', endedOn: '2026-10-03',
+        timezoneId: 'Asia/Shanghai', note: '照片与旅途', visits: [{ geoUnitId: 'geo:cn-zj-hz', visitedOn: '2026-10-02', note: '散步' }] };
+      const first = await recordTravel(ports, input);
+      const second = await recordTravel(ports, { ...input, title: '旅行垃圾箱' });
+      const mediaInput = { museumId: seeded.museum.id, eventId: first.id,
+        source: { bytes: new Uint8Array([1, 2, 3, 4]), mimeType: 'image/png', kind: 'image' as const }, files: sourceMedia.files };
+      await importTravelMedia(ports, mediaInput);
+      const duplicate = await importTravelMedia(ports, mediaInput);
+      assert.equal(duplicate.reused, true);
+      assert.equal((await listTravelTimeline(ports, seeded.museum.id)).find((entry) => entry.event.id === first.id)?.media.length, 1);
+      await setTravelTrashed(ports, { museumId: seeded.museum.id, eventId: second.id, trashed: true });
+      const archive = await createBackupServiceFor(source, sourceMedia).exportBackup(PASSPHRASE);
+      await createBackupServiceFor(target, targetMedia).restoreBackup(archive.bytes, PASSPHRASE);
+      const restored = createTravelPorts(target);
+      assert.deepEqual(await listTravelTimeline(restored, seeded.museum.id), await listTravelTimeline(ports, seeded.museum.id));
+      assert.deepEqual(await listTravelTimeline(restored, seeded.museum.id, true), await listTravelTimeline(ports, seeded.museum.id, true));
+      assert.deepEqual(sourceMedia.committed, targetMedia.committed);
+      await target.store.close(); reopened = await target.reopen();
+      assert.equal((await listTravelTimeline(createTravelPorts(reopened), seeded.museum.id))[0]?.event.id, first.id);
+    } finally { await source.dispose(); if (reopened) await reopened.dispose(); else await target.dispose(); }
+  });
+
+  test(`${scope}: legacy schema-1 backup restores without replacing target migration metadata`, async () => {
+    const handle = await options.create();
+    const media = createMediaHarness();
+    let reopened: StoreHandle | null = null;
+    try {
+      const { museum } = await seedCinema(handle, media);
+      const definitions = BACKUP_TABLES.filter((table) => !['travel_event', 'place_visit'].includes(table.name));
+      const tables: Record<string, { columns: string[]; rows: (string | number | null)[][] }> = {};
+      const counts: Record<string, number> = {};
+      for (const definition of definitions) {
+        const rows = await handle.store.all<Record<string, string | number | null>>(`SELECT ${definition.columns.join(', ')} FROM ${definition.name}${definition.name === 'schema_migration' ? ' WHERE version = 1' : ''}`);
+        tables[definition.name] = { columns: [...definition.columns], rows: rows.map((row) => definition.columns.map((column) => row[column] ?? null)) };
+        counts[definition.name] = rows.length;
+      }
+      // Reuse the original export's verified media manifest and byte frames.
+      const { decodeArchive } = await import('@lifemuseum/backup');
+      const original = await createBackupServiceFor(handle, media).exportBackup(PASSPHRASE);
+      const decoded = await decodeArchive({ container: original.bytes, passphrase: PASSPHRASE });
+      const records = definitions.filter((table) => !['schema_migration', 'backup_operation'].includes(table.name)).reduce((n, table) => n + (counts[table.name] ?? 0), 0);
+      const legacy = await encodeArchive({ manifest: { ...decoded.manifest, schemaVersion: 1,
+        counts: { ...decoded.manifest.counts, tables: counts, records } }, database: { schemaVersion: 1, tables },
+        media: new Map(decoded.manifest.media.map((entry) => [`media/${entry.assetId}`, decoded.media.get(entry.relativePath)!])),
+        passphrase: PASSPHRASE, randomBytes: (count: number) => { const bytes = new Uint8Array(count); nodeRandomFill(bytes); return bytes; }, kdf: KDF });
+      await createBackupServiceFor(handle, media).restoreBackup(legacy.bytes, PASSPHRASE);
+      assert.equal(Number((await handle.store.first<{ n: number }>('SELECT MAX(version) AS n FROM schema_migration'))?.n), 2);
+      await handle.store.close(); reopened = await handle.reopen();
+      assert.equal((await reopened.repositories.museums.findById(museum.id))?.name, museum.name);
+      assert.equal((await listTravelTimeline(createTravelPorts(reopened), museum.id)).length, 0);
+    } finally { if (reopened) await reopened.dispose(); else await handle.dispose(); }
+  });
+
   test(`${scope}: cinema records and media survive encrypted export and clean restore`, async () => {
     const sourceMedia = createMediaHarness();
     const targetMedia = createMediaHarness();
@@ -218,7 +284,7 @@ export function runBackupContract(options: BackupContractOptions): void {
 
       const restored = await createBackupServiceFor(target, targetMedia).restoreBackup(exportResult.bytes, PASSPHRASE);
       assert.equal(restored.museumName, seeded.museum.name);
-      assert.equal(restored.schemaVersion, 1);
+      assert.equal(restored.schemaVersion, 2);
 
       const targetCinema = createCinemaPorts(target);
       assert.deepEqual(await buildCinemaSnapshot(targetCinema, seeded.museum.id), sourceSnapshot);

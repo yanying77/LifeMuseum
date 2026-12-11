@@ -74,6 +74,8 @@ export class SqlLocalStore implements LocalStore, Queryable {
   }
 
   async migrate(): Promise<void> {
+    const latest = this.migrations.at(-1)?.version ?? 0;
+    if (await this.schemaVersion() > latest) throw new Error('Database schema version is newer than this build supports');
     for (const migration of this.migrations) {
       await this.applyMigration(migration);
     }
@@ -179,7 +181,7 @@ export class SqlLocalStore implements LocalStore, Queryable {
     }
 
     const current = await this.schemaVersion();
-    if (current === migration.version) {
+    if (current >= migration.version) {
       const row = await this.driver.first<{ name: string; checksum_sha256: string }>(
         this.prepare('SELECT name, checksum_sha256 FROM schema_migration WHERE version = ?'),
         [migration.version],

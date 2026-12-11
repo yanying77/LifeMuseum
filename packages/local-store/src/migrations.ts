@@ -1,4 +1,4 @@
-import { postgresV0Migration, sqliteV0Migration } from '@lifemuseum/db-schema';
+import { postgresV0Migration, sqliteV0Migration, postgresTravelMigration, sqliteTravelMigration } from '@lifemuseum/db-schema';
 import type { SqlDialect } from './driver';
 
 export interface SqlMigration {
@@ -8,8 +8,8 @@ export interface SqlMigration {
   readonly sql: string;
 }
 
-export const sqliteMigrations: readonly SqlMigration[] = [sqliteV0Migration];
-export const postgresMigrations: readonly SqlMigration[] = [postgresV0Migration];
+export const sqliteMigrations: readonly SqlMigration[] = [sqliteV0Migration, sqliteTravelMigration];
+export const postgresMigrations: readonly SqlMigration[] = [postgresV0Migration, postgresTravelMigration];
 
 export function migrationsFor(dialect: SqlDialect): readonly SqlMigration[] {
   return dialect === 'sqlite' ? sqliteMigrations : postgresMigrations;
@@ -21,7 +21,7 @@ export const REQUIRED_TABLES = [
   'schema_migration', 'local_profile', 'museum', 'media_asset', 'hall', 'museum_hall',
   'memory', 'memory_block', 'media_binding', 'activity', 'user_activity_relation',
   'activity_record', 'geo_unit', 'user_geo_relation', 'catalog_work',
-  'user_work_relation', 'viewing_event', 'backup_operation',
+  'user_work_relation', 'viewing_event', 'backup_operation', 'travel_event', 'place_visit',
 ] as const;
 
 /** Normalised so a CRLF checkout and an LF checkout share one checksum. */

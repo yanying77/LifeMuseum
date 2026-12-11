@@ -4,7 +4,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { applySqliteV0Migration, postgresV0Migration, sqliteV0Migration } from './index';
+import { applySqliteV0Migration, postgresV0Migration, sqliteV0Migration, sqliteTravelMigration, postgresTravelMigration } from './index';
+
+for (const [migration, file] of [[sqliteTravelMigration, 'sqlite/0002_travel.sql'], [postgresTravelMigration, 'postgres/0002_travel.pg.sql']] as const) {
+  test(`travel migration ${file} matches reviewed SQL and checksum`, async () => {
+    const sql = readFileSync(join(import.meta.dirname, '../migrations', file), 'utf8').replace(/\r\n/g, '\n').trimEnd();
+    assert.equal(sql, migration.sql);
+    assert.equal(await hashSql(sql), migration.checksumSha256);
+  });
+}
 
 const hashSql = async (sql: string) => createHash('sha256').update(sql).digest('hex');
 

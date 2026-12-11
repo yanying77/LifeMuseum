@@ -171,6 +171,15 @@ export interface GeoRelationRepository {
   listForMuseum(museumId: string): Promise<readonly UserGeoRelation[]>;
 }
 
+export interface TravelRecordRepository {
+  save(event: import('@lifemuseum/domain').TravelEvent, tx: TransactionContext): Promise<void>;
+  findById(id: string, includeTrashed?: boolean): Promise<import('@lifemuseum/domain').TravelEvent | null>;
+  listForMuseum(museumId: string, trashed?: boolean): Promise<readonly import('@lifemuseum/domain').TravelEvent[]>;
+  saveVisit(visit: import('@lifemuseum/domain').PlaceVisit, tx: TransactionContext): Promise<void>;
+  listVisits(eventId: string): Promise<readonly import('@lifemuseum/domain').PlaceVisit[]>;
+  setTrashed(id: string, trashed: boolean, tx: TransactionContext): Promise<void>;
+}
+
 export interface GeoRepositories {
   readonly units: GeoUnitRepository;
   readonly relations: GeoRelationRepository;

@@ -1,5 +1,10 @@
 import { postgresV0Sql } from './generated/postgres-v0';
 import { sqliteV0Sql } from './generated/sqlite-v0';
+import { sqliteTravelSql } from './generated/sqlite-travel';
+import { postgresTravelSql } from './generated/postgres-travel';
+
+export const sqliteTravelMigration = { version: 2, name: 'travel_records', checksumSha256: '1152062f9874b920868051c84ecc9075fb418182ac955c78407626cebc75b276', sql: sqliteTravelSql } as const;
+export const postgresTravelMigration = { version: 2, name: 'travel_records', checksumSha256: '57b56e989409bc10062150d8263425b81d3cb6428470d157dcf2fa110e18faa4', sql: postgresTravelSql } as const;
 
 export const sqliteV0Migration = {
   version: 1,

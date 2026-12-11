@@ -3,6 +3,9 @@ import type {
   GeoUnitRepository,
   LocalStore,
 } from '@lifemuseum/contracts';
+import type { MediaAssetPort, MediaBindingRepository, MediaFilePort, MemoryRepository, TravelRecordRepository } from '@lifemuseum/contracts';
+import { createTravelEvent, createPlaceVisit, type TravelEvent, type PlaceVisit } from '@lifemuseum/domain';
+import { importMedia } from './media';
 import {
   createUserGeoRelation,
   type GeoRelationState,
@@ -90,4 +93,105 @@ export async function clearGeoRelation(
   await ports.store.transaction(async (tx) => {
     await ports.relations.clear(input.relationId, tx);
   });
+}
+
+export interface TravelRecordPorts extends TravelPorts {
+  readonly records: TravelRecordRepository;
+  readonly memories: MemoryRepository;
+  readonly mediaAssets: MediaAssetPort;
+  readonly mediaBindings: MediaBindingRepository;
+}
+
+export interface RecordTravelInput {
+  readonly museumId: string;
+  readonly title: string;
+  readonly startedOn: string;
+  readonly endedOn: string;
+  readonly timezoneId: string;
+  readonly note?: string | null;
+  readonly visits: readonly { geoUnitId: string; visitedOn: string; note?: string | null }[];
+}
+
+async function writeVisit(ports: TravelRecordPorts, event: TravelEvent,
+  input: { geoUnitId: string; visitedOn: string; note?: string | null }, sortOrder: number,
+  tx: import('@lifemuseum/contracts').TransactionContext): Promise<PlaceVisit> {
+  const unit = await ports.units.findById(input.geoUnitId);
+  if (!unit || unit.level === 'world') throw new Error('请选择本地目录中的有效到访地点');
+  const visit = createPlaceVisit({ id: ports.newId(), memoryId: ports.newId(), travelEventId: event.id,
+    geoUnitId: input.geoUnitId, visitedOn: input.visitedOn, note: input.note ?? null, sortOrder }, event);
+  await ports.memories.save({ id: visit.memoryId, museumId: event.museumId, hallCode: 'travel',
+    title: `${event.title} · ${unit.name}`, summary: visit.note, occurredAtStart: Date.parse(`${visit.visitedOn}T00:00:00Z`),
+    occurredAtEnd: null, timezoneId: event.timezoneId, precision: 'day', visibility: 'private' }, tx);
+  await ports.records.saveVisit(visit, tx);
+  return visit;
+}
+
+/** Travel, visits and all timeline memories commit together or not at all. */
+export async function recordTravel(ports: TravelRecordPorts, input: RecordTravelInput): Promise<TravelEvent> {
+  if (!input.visits.length || input.visits.length > 100) throw new Error('一次旅行需要 1 到 100 个到访地点');
+  const event = createTravelEvent({ id: ports.newId(), museumId: input.museumId, memoryId: ports.newId(),
+    title: input.title, startedOn: input.startedOn, endedOn: input.endedOn, timezoneId: input.timezoneId, note: input.note ?? null });
+  return ports.store.transaction(async (tx) => {
+    await ports.memories.save({ id: event.memoryId, museumId: event.museumId, hallCode: 'travel', title: event.title,
+      summary: event.note, occurredAtStart: Date.parse(`${event.startedOn}T00:00:00Z`),
+      occurredAtEnd: Date.parse(`${event.endedOn}T00:00:00Z`), timezoneId: event.timezoneId, precision: 'day', visibility: 'private' }, tx);
+    await ports.records.save(event, tx);
+    for (const [index, visit] of input.visits.entries()) await writeVisit(ports, event, visit, index, tx);
+    return event;
+  });
+}
+
+export async function addTravelVisit(ports: TravelRecordPorts, input: {
+  museumId: string; eventId: string; geoUnitId: string; visitedOn: string; note?: string | null;
+}): Promise<PlaceVisit> {
+  return ports.store.transaction(async (tx) => {
+    const event = await ports.records.findById(input.eventId);
+    if (!event || event.museumId !== input.museumId) throw new Error('旅行不存在或不属于当前博物馆');
+    const visits = await ports.records.listVisits(event.id);
+    if (visits.length >= 100) throw new Error('一次旅行最多 100 个到访地点');
+    return writeVisit(ports, event, input, visits.length, tx);
+  });
+}
+
+export async function setTravelTrashed(ports: TravelRecordPorts, input: {
+  museumId: string; eventId: string; trashed: boolean;
+}): Promise<void> {
+  await ports.store.transaction(async (tx) => {
+    const event = await ports.records.findById(input.eventId, true);
+    if (!event || event.museumId !== input.museumId) throw new Error('旅行不存在或不属于当前博物馆');
+    await ports.records.setTrashed(event.id, input.trashed, tx);
+  });
+}
+
+export async function importTravelMedia<Source>(ports: TravelRecordPorts, input: {
+  museumId: string; eventId: string; source: Source; files: MediaFilePort<Source>;
+}): Promise<{ assetId: string; reused: boolean }> {
+  const event = await ports.records.findById(input.eventId);
+  if (!event || event.museumId !== input.museumId) throw new Error('无法给不存在或已移除的旅行添加媒体');
+  const { asset, reused } = await importMedia(input.museumId, input.source, input.files, ports.mediaAssets);
+  await ports.store.transaction(async (tx) => {
+    const current = await ports.records.findById(input.eventId);
+    if (!current || current.museumId !== input.museumId) throw new Error('旅行已移入垃圾箱，媒体未绑定');
+    const bindings = await ports.mediaBindings.listForEntity('travel_event', input.eventId);
+    if (bindings.some((binding) => binding.assetId === asset.id)) return;
+    await ports.mediaBindings.attach({ id: ports.newId(), museumId: input.museumId, assetId: asset.id,
+      entityType: 'travel_event', entityId: input.eventId, role: 'attachment', sortOrder: bindings.length }, tx);
+  });
+  return { assetId: asset.id, reused };
+}
+
+export interface TravelTimelineEntry {
+  readonly event: TravelEvent;
+  readonly visits: readonly (PlaceVisit & { placeName: string })[];
+  readonly media: readonly { assetId: string; caption: string | null }[];
+}
+
+export async function listTravelTimeline(ports: TravelRecordPorts, museumId: string, trashed = false): Promise<readonly TravelTimelineEntry[]> {
+  const events = await ports.records.listForMuseum(museumId, trashed);
+  return Promise.all(events.map(async (event) => {
+    const visits = await ports.records.listVisits(event.id);
+    return { event, visits: await Promise.all(visits.map(async (visit) => ({ ...visit,
+      placeName: (await ports.units.findById(visit.geoUnitId))?.name ?? visit.geoUnitId }))),
+    media: (await ports.mediaBindings.listForEntity('travel_event', event.id)).map((binding) => ({ assetId: binding.assetId, caption: binding.caption })) };
+  }));
 }

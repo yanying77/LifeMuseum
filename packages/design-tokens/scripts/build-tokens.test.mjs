@@ -48,3 +48,22 @@ test('small cinema labels remain legible against surfaces in both themes', () =>
     assert.ok(ratio >= 4.5, `${theme} cinema text contrast ${ratio.toFixed(2)}:1 is under 4.5:1`);
   }
 });
+
+test('spatial exhibition UI text, secondary text and control boundaries have sufficient contrast', () => {
+  const source = JSON.parse(readFileSync(join(import.meta.dirname, '../src/tokens.json'), 'utf8'));
+  const { native } = buildTokens(source);
+  const luminance = (hex) => hex.slice(1).match(/../g).map((pair) => Number.parseInt(pair, 16) / 255)
+    .map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+  for (const theme of ['light', 'dark']) {
+    const scene = native[theme].scene;
+    for (const [foreground, background, minimum] of [
+      ['text', 'canvas', 4.5], ['text', 'panel', 4.5], ['muted', 'panel', 4.5],
+      ['canvas', 'screen', 4.5], ['border', 'panel', 3],
+    ]) {
+      const a = luminance(scene[foreground]), b = luminance(scene[background]);
+      const ratio = (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+      assert.ok(ratio >= minimum, `${theme} scene ${foreground}/${background} contrast ${ratio.toFixed(2)}:1`);
+    }
+  }
+});
