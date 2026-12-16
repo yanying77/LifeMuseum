@@ -127,6 +127,9 @@ export function runCinemaContract(options: CinemaContractOptions): void {
       assert.equal(found?.title, '我的无名电影');
       const local = await ports.catalogWorks.searchLocal('无名', 10);
       assert.equal(local.length, 1);
+      // The shelf must show a created work before any relation exists.
+      const created = await ports.catalogWorks.listCreated(profile.id);
+      assert.deepEqual(created.map((item) => item.id), [work.id]);
     } finally {
       await handle.dispose();
     }

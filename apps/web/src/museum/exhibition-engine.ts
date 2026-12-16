@@ -47,7 +47,7 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
 
   const camera = new THREE.PerspectiveCamera(41, 1, 0.1, 150);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarse ? 1.35 : 1.8));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarse ? 1.25 : 1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -64,7 +64,7 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
   pmrem.dispose();
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, {
-    type: THREE.HalfFloatType, samples: coarse ? 0 : 4,
+    type: THREE.HalfFloatType, samples: coarse ? 0 : 2,
   }));
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), coarse ? 0.16 : 0.24, 0.7, 0.9);
@@ -106,7 +106,7 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
 
   const stone = material(dim(palette.stone, 0.8), { roughness: 0.6, metalness: 0.05, envMapIntensity: 0.7 });
   const wall = material(dim(palette.wall, 0.6), { roughness: 0.95, metalness: 0, envMapIntensity: 0.42 });
-  const floor = material(dim(palette.floor, 0.72), { roughness: 0.13, metalness: 0.42, envMapIntensity: 1.05 });
+  const floor = material(dim(palette.floor, 0.72), { roughness: 0.3, metalness: 0.22, envMapIntensity: 0.78 });
   const bronze = lacquer(palette.bronze, { metalness: 1, roughness: 0.26, envMapIntensity: 1.4 });
   const dark = material(dim(palette.panel, 0.9), { roughness: 0.82, metalness: 0.14, envMapIntensity: 0.6 });
   const velvet = material(dim(palette.velvet, 0.72), { roughness: 1, metalness: 0, envMapIntensity: 0.3 });
@@ -212,7 +212,7 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
   const keyLight = new THREE.DirectionalLight(palette.screen, 1.15);
   keyLight.position.set(-11, 19, 13);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
+  keyLight.shadow.mapSize.set(1024, 1024);
   keyLight.shadow.camera.left = -21; keyLight.shadow.camera.right = 21;
   keyLight.shadow.camera.top = 21; keyLight.shadow.camera.bottom = -21;
   keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 60;
@@ -320,10 +320,11 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
   for (let i = 0; i < 2; i++) {
     block(0, 0.34 - i * 0.16, -1.9 + i * 0.34, 7.9, 0.16, 0.36, dark, cinema, false);
   }
-  // Seating.
+  // Seating with soft aisle step strips.
   for (let row = 0; row < 3; row++) {
     const z = -1.1 + row * 1.35;
     block(0, 0.24 + row * 0.06, z, 7.8, 0.1, 1.2, voidMat, cinema, false);
+    block(0, 0.295 + row * 0.06, z + 0.58, 7.6, 0.015, 0.03, glow, cinema, false);
     for (let seat = 0; seat < 7; seat++) {
       const x = -3.15 + seat * 1.05;
       mesh(new RoundedBoxGeometry(0.64, 0.18, 0.68, 2, 0.06), velvet, x, 0.52 + row * 0.06, z, cinema);
@@ -333,17 +334,17 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
       }
     }
   }
-  // Door frame and lit poster boxes, set to the left edge so it never blocks the screen.
-  block(-10.4, 1.32, 3.69, 1.4, 2.6, 0.04, voidMat, cinema, false);
-  for (const x of [-11.1, -9.7]) {
-    block(x, 1.35, 3.7, 0.14, 2.7, 0.14, bronze, cinema);
+  // Door frame and lit poster boxes at the left front edge of the cinema stage.
+  block(-4.55, 1.32, 2.55, 1.32, 2.5, 0.05, voidMat, cinema, false);
+  for (const x of [-5.22, -3.88]) {
+    block(x, 1.35, 2.58, 0.13, 2.6, 0.14, bronze, cinema);
   }
-  block(-10.4, 2.78, 3.7, 1.55, 0.16, 0.16, bronze, cinema, false);
-  label('放映厅', -10.4, 3.16, 3.78, 1.0, cinema, true);
-  for (const [index, py] of [2.1, 1.05].entries()) {
-    block(-8.3, py, 3.72, 1.0, 0.86, 0.08, voidMat, cinema);
-    block(-8.3, py, 3.78, 0.86, 0.72, 0.02, index === 0 ? teal : bronze, cinema, false);
-    block(-8.3, py, 3.8, 0.82, 0.68, 0.01, screen, cinema, false);
+  block(-4.55, 2.72, 2.58, 1.48, 0.15, 0.16, bronze, cinema, false);
+  label('放映厅', -4.55, 3.08, 2.66, 1.05, cinema, true);
+  for (const [index, py] of [2.05, 1.05].entries()) {
+    block(-2.95, py, 2.6, 0.92, 0.8, 0.08, voidMat, cinema);
+    block(-2.95, py, 2.65, 0.78, 0.66, 0.02, index === 0 ? teal : bronze, cinema, false);
+    block(-2.95, py, 2.67, 0.74, 0.62, 0.01, screen, cinema, false);
   }
   hotspot(-6.3, 1.6, -2.3, 8.7, 4.8, 7.6, 'cinema');
   const screenLight = new THREE.PointLight(palette.screen, 8, 9, 2);
@@ -362,7 +363,7 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
   cylinder(0, 0.95, 0, 1.5, 0.62, dark, travel, 48);
   cylinder(0, 1.3, 0, 1.58, 0.06, dark, travel, 48, false);
   cylinder(0, 1.75, 0, 0.13, 0.92, bronze, travel, 24);
-  label('旅游', 0, 0.145, 3.05, 1.9);
+  label('旅游', 0, 0.525, 2.7, 1.85, travel);
 
   const globe = new THREE.Group();
   globe.position.set(0, 3.55, 0);
@@ -383,20 +384,26 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
   airplane.position.set(-2.9, 4.95, 2.0);
   airplane.rotation.set(0.05, -0.62, -0.2);
   travel.add(airplane);
-  const fuselage = mesh(new THREE.CapsuleGeometry(0.125, 1.95, 10, 20), wall, 0, 0, 0, airplane);
+  const fuselage = mesh(new THREE.CapsuleGeometry(0.12, 1.85, 10, 20), wall, 0, 0, 0, airplane);
   fuselage.rotation.x = Math.PI / 2;
-  const wing = mesh(new THREE.BoxGeometry(2.7, 0.055, 0.44), bronze, 0, -0.02, 0.12, airplane);
-  wing.rotation.y = 0.14;
-  mesh(new THREE.BoxGeometry(0.98, 0.05, 0.28), wall, 0, 0.02, 0.9, airplane);
-  mesh(new THREE.BoxGeometry(0.06, 0.5, 0.32), bronze, 0, 0.26, 0.94, airplane);
-  mesh(new THREE.BoxGeometry(1.0, 0.045, 0.2), bronze, 0, 0.12, -0.92, airplane);
-  for (const x of [-0.72, 0.72]) {
-    const engine = mesh(new THREE.CapsuleGeometry(0.095, 0.34, 6, 14), dark, x, -0.15, 0.05, airplane);
+  const nose = mesh(new THREE.ConeGeometry(0.12, 0.36, 16), bronze, 0, 0, -1.1, airplane);
+  nose.rotation.x = -Math.PI / 2;
+  for (const side of [-1, 1]) {
+    const sweptWing = mesh(new THREE.BoxGeometry(1.38, 0.048, 0.42), bronze, side * 0.68, -0.02, 0.1, airplane);
+    sweptWing.rotation.y = side * -0.26;
+    const beacon = mesh(new THREE.SphereGeometry(0.032, 8, 8), glow, side * 1.32, -0.01, 0.28, airplane, false);
+    beacon.scale.set(1, 0.7, 1);
+  }
+  mesh(new THREE.BoxGeometry(0.98, 0.045, 0.26), wall, 0, 0.02, 0.9, airplane);
+  mesh(new THREE.BoxGeometry(0.055, 0.48, 0.3), bronze, 0, 0.26, 0.94, airplane);
+  mesh(new THREE.BoxGeometry(0.96, 0.04, 0.18), bronze, 0, 0.12, 0.92, airplane);
+  for (const x of [-0.66, 0.66]) {
+    const engine = mesh(new THREE.CapsuleGeometry(0.09, 0.32, 6, 14), dark, x, -0.14, 0.08, airplane);
     engine.rotation.x = Math.PI / 2;
-    mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 14), glow, x, -0.15, 0.23, airplane, false).rotation.x = Math.PI / 2;
+    mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.025, 14), glow, x, -0.14, -0.11, airplane, false).rotation.x = Math.PI / 2;
   }
   for (let i = 0; i < 5; i++) {
-    const porthole = mesh(new THREE.SphereGeometry(0.028, 8, 8), glow, 0, 0.05, 0.62 - i * 0.26, airplane, false);
+    const porthole = mesh(new THREE.SphereGeometry(0.028, 8, 8), glow, 0, 0.05, 0.56 - i * 0.25, airplane, false);
     porthole.scale.set(1, 1, 0.5);
   }
   hotspot(6.3, 2.4, -1.6, 8.8, 6.8, 8.6, 'travel');
@@ -438,7 +445,7 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
     }
   }
   block(0, 2.42, 0.28, 3.7, 0.05, 0.5, glow, library, false);
-  label('小说', 0, 0.145, 1.05, 1.15);
+  label('小说', 0, 0.145, 1.15, 1.2, library);
 
   const music = new THREE.Group();
   music.position.set(-2.6, 0, 5.9);
@@ -454,15 +461,15 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
       block(x, 0.42 + i * 0.55, -0.55, 0.42, 0.4, 0.06, voidMat, music, false);
     }
   }
-  label('音乐', 0, 0.145, 1.25, 1.15);
+  label('音乐', 0, 0.145, 1.25, 1.2, music);
 
   /* ------------------------------------------------------------------ light */
 
   spotlight(-6.3, 4.9, -4.9, -6.3, 1.9, -2.6, palette.screen, 42, 0.5);
   spotlight(3.4, 7.0, 1.8, 6.3, 3.4, -1.6, palette.screen, 46, 0.44);
   spotlight(-7.6, 5.2, 4.2, -7.6, 1.4, 5.6, palette.screen, 26, 0.5);
-  const foyerLight = new THREE.PointLight(palette.screen, 16, 12, 2);
-  foyerLight.position.set(0, 3.6, 0.4);
+  const foyerLight = new THREE.PointLight(palette.screen, 11, 15, 2);
+  foyerLight.position.set(0, 4.6, 0.4);
   scene.add(foyerLight);
 
   // Floor focus ring that follows the pointer, so 3D targeting is legible.
@@ -516,20 +523,26 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
 
   const views: Record<ExhibitionRoom, { position: number[]; target: number[] }> = {
     lobby: { position: [14.6, 8.9, 20.4], target: [0, 1.9, -1.2] },
-    cinema: { position: [-5.2, 4.6, 6.4], target: [-7.2, 2.3, -4.2] },
-    travel: { position: [10.4, 6.4, 8.6], target: [6.6, 2.7, -1.6] },
+    cinema: { position: [-4.2, 4.5, 6.6], target: [-4.8, 2.3, -3.7] },
+    travel: { position: [11.0, 6.4, 8.8], target: [7.8, 2.65, -1.6] },
   };
   function fit(room: ExhibitionRoom) {
     const view = views[room];
     const narrow = container.clientWidth < 700;
+    const compact = container.clientWidth < 900;
     const position = new THREE.Vector3(view.position[0], view.position[1], view.position[2]);
     const target = new THREE.Vector3(view.target[0], view.target[1], view.target[2]);
+    if (compact) {
+      if (room === 'cinema') { position.set(-5.2, 4.6, 6.4); target.set(-6.5, 2.3, -3.9); }
+      if (room === 'travel') { position.set(10.4, 6.4, 8.6); target.set(6.4, 2.7, -1.6); }
+    }
     if (narrow) {
       position.sub(target).multiplyScalar(room === 'lobby' ? 1.28 : 1.12).add(target);
       if (room === 'lobby') { position.y -= 1.6; target.y = 0.9; }
     }
     return { position, target };
   }
+  gsap.ticker.lagSmoothing(0);
   function enter(room: ExhibitionRoom, done: () => void) {
     if (!alive) return;
     tween?.kill(); transitioning = true; cursorTarget.set(0, 0); lookOffset.set(0, 0);
@@ -547,11 +560,11 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
     lookAt.copy(view.target);
     if (!motion) { camera.position.copy(view.position); return; }
     transitioning = true;
-    gsap.to(camera.position, {
+    tween = gsap.timeline({ onComplete: () => { transitioning = false; } });
+    tween.to(camera.position, {
       x: view.position.x, y: view.position.y, z: view.position.z,
       duration: 2.1, ease: 'power3.inOut',
-      onComplete: () => { transitioning = false; },
-    });
+    }, 0);
   }
 
   function resize() {
@@ -615,6 +628,7 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
   /* ------------------------------------------------------------------ loop */
 
   let last = 0;
+  let flightPhase = 2.4;
   function render(time: number) {
     if (!alive || document.hidden || time - last < (coarse ? 32 : 16)) return;
     const delta = Math.min((time - last) / 1000, 0.05);
@@ -622,6 +636,15 @@ export function createExhibitionEngine(container: HTMLElement, callbacks: SceneC
     if (motion && !transitioning) {
       globe.rotation.y += delta * 0.07;
       dust.rotation.y -= delta * 0.024;
+      flightPhase += delta * 0.24;
+      const orbitR = 3.15;
+      const ax = Math.cos(flightPhase) * orbitR;
+      const az = Math.sin(flightPhase) * (orbitR * 0.78);
+      const ay = 4.95 + Math.sin(flightPhase * 2) * 0.16;
+      airplane.position.set(ax, ay, az);
+      const tx = -Math.sin(flightPhase) * orbitR;
+      const tz = Math.cos(flightPhase) * (orbitR * 0.78);
+      airplane.rotation.set(Math.cos(flightPhase * 2) * 0.05, Math.atan2(-tx, -tz), -0.18);
       lookOffset.lerp(cursorTarget, 0.025);
     }
     const wanted = focusActive ? 0.55 : 0;

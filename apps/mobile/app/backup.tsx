@@ -9,10 +9,10 @@ import {
   Text,
   TextInput,
   View,
-  useColorScheme,
 } from 'react-native';
 import type { BackupProgress, BackupSummary } from '@lifemuseum/application';
 import { nativeTokens } from '@lifemuseum/design-tokens/native';
+import { hallPalette } from '../src/museum/hall-theme';
 import { useMuseum } from '../src/museum/museum-provider';
 import { createMobileBackupService } from '../src/museum/backup-ports';
 import { getMobileStore } from '../src/museum/store-singleton';
@@ -28,7 +28,7 @@ const STAGE_LABELS: Record<BackupProgress['stage'], string> = {
   restore: '正在恢复数据库',
 };
 
-type Palette = (typeof nativeTokens)[keyof typeof nativeTokens];
+type Palette = typeof hallPalette;
 type BusyState = 'export' | 'inspect' | 'restore' | null;
 
 interface PendingBackup {
@@ -54,7 +54,7 @@ function displayCreated(timestamp: number): string {
 }
 
 export default function BackupScreen() {
-  const palette = nativeTokens[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const palette = hallPalette;
   const { status: museumStatus, museum, refresh } = useMuseum();
 
   const [exportPassphrase, setExportPassphrase] = useState('');
@@ -149,27 +149,27 @@ export default function BackupScreen() {
   if (museumStatus !== 'ready') {
     return (
       <View style={[styles.centered, { backgroundColor: palette.color.canvas }]}>
-        <StatusBar style="auto" />
-        <Text style={[styles.body, { color: palette.color.muted }]}>请先回到首页建立本地博物馆。</Text>
-        <Link href="/" style={[styles.link, { color: palette.color.action }]}>← 回到人生博物馆</Link>
+        <StatusBar style="light" />
+        <Text style={[styles.body, { color: palette.color.muted }]}>还没有博物馆。</Text>
+        <Link href="/" style={[styles.link, { color: palette.color.action }]}>回到展馆</Link>
       </View>
     );
   }
 
   return (
     <View style={[styles.screen, { backgroundColor: palette.color.canvas }]}>
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.container}>
-        <Link href="/" style={[styles.back, { color: palette.color.action }]}>← 回到人生博物馆</Link>
-        <Text style={[styles.kicker, { color: palette.color.action }]}>LOCAL FIRST · BACKUP</Text>
-        <Text accessibilityRole="header" style={[styles.title, { color: palette.color.text }]}>备份与恢复</Text>
+        <Link href="/" style={[styles.back, { color: palette.color.action }]}>回到展馆</Link>
+        <Text style={[styles.kicker, { color: palette.color.action }]}>档案</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: palette.color.text }]}>备份</Text>
         <Text style={[styles.body, { color: palette.color.muted }]}>
-          备份包使用你设置的口令和 Argon2id + AES-256-GCM 加密。口令不会被保存，也没有找回后门；忘记口令意味着备份无法恢复。
+          备份文件用你的口令加密。口令不保存，也无法找回。
         </Text>
 
-        <Section title="导出加密备份" palette={palette}>
+        <Section title="导出" palette={palette}>
           <Text style={[styles.hint, { color: palette.color.muted }]}>
-            导出会把当前数据库快照和已激活的媒体文件写入一个 `.lifemuseum` 文件，并在写完后重新校验哈希。
+            生成一个 .lifemuseum 文件，包含当前记录与媒体。
           </Text>
           <Text style={[styles.fieldLabel, { color: palette.color.muted }]}>备份口令</Text>
           <TextInput
@@ -193,14 +193,14 @@ export default function BackupScreen() {
             accessibilityLabel="确认备份口令"
             style={[styles.input, { color: palette.color.text, backgroundColor: palette.color.canvas, borderColor: palette.color.border }]}
           />
-          <Text style={[styles.hint, { color: palette.color.muted }]}>至少 8 个字符。不要使用数据库密钥，也不要把口令写进备份文件名。</Text>
-          <PrimaryButton label="生成并分享 .lifemuseum 备份" disabled={busy !== null} palette={palette} onPress={() => void handleExport()} />
+          <Text style={[styles.hint, { color: palette.color.muted }]}>至少 8 个字符。</Text>
+          <PrimaryButton label="生成备份文件" disabled={busy !== null} palette={palette} onPress={() => void handleExport()} />
           {exported && <SummaryCard summary={exported} palette={palette} title="备份摘要" />}
         </Section>
 
-        <Section title="从备份恢复" palette={palette}>
+        <Section title="恢复" palette={palette}>
           <Text style={[styles.warning, { color: palette.color.cinema }]}>
-            恢复会替换当前设备上的全部博物馆数据。校验失败时不会写入任何数据；请先导出当前库作为保险。
+            恢复会替换这台设备上的全部数据。
           </Text>
           <Text style={[styles.fieldLabel, { color: palette.color.muted }]}>备份口令</Text>
           <TextInput
@@ -235,7 +235,7 @@ export default function BackupScreen() {
         {error && <Text accessibilityRole="alert" style={[styles.error, { color: palette.color.cinema }]}>{error}</Text>}
 
         <Text style={[styles.note, { color: palette.color.muted }]}>
-          数据库本身由 SQLCipher 加密，但备份文件是一份独立的可携带快照。请把它保存在系统分享目标或云盘中，并避免在公共设备上输入口令。
+          定期导出备份，并确认文件能正常打开。
         </Text>
       </ScrollView>
     </View>
@@ -283,7 +283,6 @@ function SummaryCard({ title, summary, palette }: { title: string; summary: Back
       <Text style={[styles.hint, { color: palette.color.muted }]}>
         记录：{summary.records} 条 · 媒体：{summary.media} 个 · {formatBytes(summary.mediaBytes)}
       </Text>
-      <Text style={[styles.hash, { color: palette.color.muted }]}>SHA-256：{summary.containerSha256}</Text>
     </View>
   );
 }

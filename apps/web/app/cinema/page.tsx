@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   createUserCinemaWork,
   importViewingMedia,
@@ -25,6 +25,7 @@ import {
   type WorkRelationState,
   type WorkType,
 } from '@lifemuseum/domain';
+import { HallShell } from '../../src/museum/hall-shell';
 import { useMuseum } from '../../src/museum/museum-provider';
 import { getWebStore } from '../../src/museum/store-singleton';
 import { createWebCinemaPorts } from '../../src/museum/cinema-ports';
@@ -45,6 +46,13 @@ const TYPE_LABELS: Record<WorkType, string> = {
   variety: '综艺',
   documentary: '纪录片',
   short_drama: '短剧',
+};
+
+const PROGRESS_LABELS: Record<ProgressKind, string> = {
+  complete: '完整观看',
+  partial: '部分观看',
+  episode: '单集',
+  rewatch: '重看',
 };
 
 function localDateTime(): string {
@@ -80,6 +88,7 @@ export default function CinemaPage() {
   const [timeline, setTimeline] = useState<readonly TimelineEntry[]>([]);
   const [trashed, setTrashed] = useState<readonly ViewingEvent[]>([]);
 
+  const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newType, setNewType] = useState<WorkType>('movie');
   const [watchedAt, setWatchedAt] = useState(localDateTime);
@@ -91,27 +100,51 @@ export default function CinemaPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
+  const pendingWorkIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const workParam = new URLSearchParams(window.location.search).get('work');
+    if (workParam) pendingWorkIdRef.current = workParam;
+  }, []);
 
   const ports = useCallback(async (): Promise<WebPorts> => createWebCinemaPorts(await getWebStore()), []);
 
   const refresh = useCallback(async () => {
     if (!museum) return;
     const current = await ports();
-    const [works, entries, trash, allEvents] = await Promise.all([
+    const [works, created, entries, trash, allEvents] = await Promise.all([
       current.catalogWorks.listMine(museum.id),
+      profile ? current.catalogWorks.listCreated(profile.id) : Promise.resolve([]),
       listCinemaTimeline(current, museum.id),
       current.viewingEvents.listTrashed(museum.id),
       current.viewingEvents.listByMuseum(museum.id),
     ]);
-    setMyWorks(works);
+    // A work the user created has no relation yet, so listMine alone would hide it.
+    const shelf = [...works];
+    for (const work of created) {
+      if (!shelf.some((item) => item.id === work.id)) shelf.push(work);
+    }
+    setMyWorks(shelf);
     setTimeline(entries);
     setTrashed(trash);
+    if (pendingWorkIdRef.current) {
+      const targetId = pendingWorkIdRef.current;
+      pendingWorkIdRef.current = null;
+      const target = shelf.find((item) => item.id === targetId) ?? await current.catalogWorks.findById(targetId);
+      if (target) {
+        const activeRelation = await current.relations.findByWork(museum.id, target.id);
+        setActiveWork(target);
+        setRelation(activeRelation);
+        setEvents(activeRelation ? allEvents.filter((event) => event.relationId === activeRelation.id) : []);
+        return;
+      }
+    }
     if (activeWork) {
       const activeRelation = await current.relations.findByWork(museum.id, activeWork.id);
       setRelation(activeRelation);
       setEvents(activeRelation ? allEvents.filter((event) => event.relationId === activeRelation.id) : []);
     }
-  }, [museum, ports, activeWork]);
+  }, [museum, ports, activeWork, profile]);
 
   useEffect(() => {
     if (museumStatus !== 'ready' || !museum) return;
@@ -200,7 +233,7 @@ export default function CinemaPage() {
     });
   }, [openWork]);
 
-  const handleCreateWork = useCallback(async (event: React.FormEvent) => {
+  const handleCreateWork = useCallback(async (event: FormEvent) => {
     event.preventDefault();
     if (!museum || !profile) return;
     setBusy(true);
@@ -213,6 +246,7 @@ export default function CinemaPage() {
       });
       setNewTitle('');
       setQuery('');
+      setCreateOpen(false);
       await openWork(work);
       await refresh();
     } catch (cause) {
@@ -233,21 +267,21 @@ export default function CinemaPage() {
         state,
       });
       setRelation(updated);
-      setMessage(`已标记为“${RELATION_LABELS[state]}”。`);
+      setMessage(`已标记为「${RELATION_LABELS[state]}」`);
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '关系保存失败');
+      setError(cause instanceof Error ? cause.message : '状态保存失败');
     } finally {
       setBusy(false);
     }
   }, [museum, activeWork, ports, refresh]);
 
-  const handleRecord = useCallback(async (event: React.FormEvent) => {
+  const handleRecord = useCallback(async (event: FormEvent) => {
     event.preventDefault();
     if (!museum || !relation || !activeWork) return;
     const timestamp = new Date(watchedAt).getTime();
     if (!Number.isFinite(timestamp)) {
-      setError('请选择有效的观看时间');
+      setError('请选择观看时间');
       return;
     }
     setBusy(true);
@@ -266,7 +300,7 @@ export default function CinemaPage() {
       });
       setReview('');
       setVenue('');
-      setMessage('这条观看记录已经放进时间线。');
+      setMessage('已保存');
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '观看记录保存失败');
@@ -280,14 +314,14 @@ export default function CinemaPage() {
     setBusy(true);
     setError(null);
     try {
-      const result = await importViewingMedia(await ports(), {
+      await importViewingMedia(await ports(), {
         museumId: museum.id,
         eventId,
         source: file,
         files: webMediaFiles,
         role: 'attachment',
       });
-      setMessage(result.reused ? '这张图片已经在馆里，已绑定到这条记录。' : '图片已加入这条记录。');
+      setMessage('已加入');
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '图片导入失败');
@@ -296,243 +330,327 @@ export default function CinemaPage() {
     }
   }, [museum, ports, refresh]);
 
-  const openViewer = useCallback(async (assetId: string) => {
-    try {
-      const handle = await getWebStore();
-      const row = await handle.store.first<{ local_relative_path: string }>(
-        'SELECT local_relative_path FROM media_asset WHERE id = ?', [assetId],
-      );
-      if (!row) throw new Error('找不到这张图片');
-      const blob = await readMediaBlob(row.local_relative_path);
-      if (!blob) throw new Error('图片文件缺失，请重新导入');
-      setViewerUrl(URL.createObjectURL(blob));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '图片打开失败');
-    }
-  }, []);
-
-  const closeViewer = useCallback(() => {
-    if (viewerUrl) URL.revokeObjectURL(viewerUrl);
-    setViewerUrl(null);
-  }, [viewerUrl]);
-
-  if (museumStatus !== 'ready') {
-    return <main className="museum-page cinema-page"><h1>影视馆</h1><p>正在打开你的本地博物馆…</p><Link href="/">← 回到首页</Link></main>;
+  if (museumStatus !== 'ready' || !museum) {
+    return (
+      <HallShell hall="cinema" index="02" title="影视" lead="看过的作品、当时的文字与截图。">
+        <section className="hall-section">
+          <p className="empty">
+            {museumStatus === 'loading' ? '正在打开本地记录' : '还没有博物馆。'}
+            {' '}
+            <Link href="/" className="text-link">回到展馆</Link>
+          </p>
+        </section>
+      </HallShell>
+    );
   }
 
+  const workStats = useMemo(() => {
+    const map = new Map<string, { state: WorkRelationState; count: number }>();
+    for (const entry of timeline) {
+      const prev = map.get(entry.workId);
+      map.set(entry.workId, { state: entry.relationState, count: (prev?.count ?? 0) + 1 });
+    }
+    return map;
+  }, [timeline]);
+
+  const shelfItems: readonly { key: string; work: CatalogWork; result: CatalogResult | null }[] = query.trim()
+    ? [
+      ...localResults.map((work) => ({ key: `mine-${work.id}`, work, result: null })),
+      ...results.map((result) => ({
+        key: `catalog-${result.id}`,
+        work: {
+          id: result.id,
+          workType: result.workType,
+          title: result.title,
+          originalTitle: null,
+          releaseYear: result.releaseYear,
+          providerNamespace: result.providerNamespace,
+          providerExternalId: result.providerExternalId,
+          sourceType: result.source,
+          ownerProfileId: null,
+        } satisfies CatalogWork,
+        result,
+      })),
+    ]
+    : myWorks.map((work) => ({ key: `mine-${work.id}`, work, result: null }));
+
   return (
-    <>
-      <a className="skip" href="#main">跳转到主要内容</a>
-      <header className="site-header">
-        <span className="wordmark">LifeMuseum <span aria-hidden="true">/</span> 人生博物馆</span>
-        <nav className="site-navigation" aria-label="主导航">
-          <Link href="/">博物馆</Link>
-          <Link href="/cinema" aria-current="page">影视馆</Link>
-          <Link href="/travel">旅游馆</Link>
-          <Link href="/backup">备份与恢复</Link>
-        </nav>
-        <span className="build-note">HALL 02 / CINEMA</span>
-      </header>
+    <HallShell
+      hall="cinema"
+      index="02"
+      title="影视"
+      lead="看过的作品、当时的文字与截图。"
+      facts={[
+        { label: '部作品', value: myWorks.length },
+        { label: '条观看', value: timeline.length },
+      ]}
+    >
+      {message ? <p className="notice notice--ok" role="status">{message}</p> : null}
+      {error ? <p className="notice notice--error" role="alert">{error}</p> : null}
 
-      <main id="main" className="museum-page cinema-page">
-        <div className="cinema-head">
-          <span className="section-kicker">HALL 02 · CINEMA</span>
-          <h1>影视馆</h1>
-          <p>公共目录只提供作品名称和测试数据。封面、截图、影评和观看时间，都是属于你自己的记录。</p>
-        </div>
-
-        <section className="cinema-search" aria-labelledby="search-title">
-          <h2 id="search-title">找一部作品</h2>
-          <label className="sr-only" htmlFor="cinema-query">搜索影视作品</label>
-          <input
-            id="cinema-query"
-            type="search"
-            value={query}
-            placeholder="搜索测试目录，或输入“模拟错误”查看失败状态"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <p className="field-hint">目录是合成测试数据，不含真实海报；“模拟错误”用来验证失败提示。</p>
-
-          {searchState === 'loading' && <p className="state-inline" role="status">正在搜索…</p>}
-          {searchState === 'error' && <p className="state-inline state-error" role="alert">{searchError}</p>}
-
-          {localResults.length > 0 && (
-            <div className="result-group">
-              <h3>我创建的作品</h3>
-              <div className="result-grid">
-                {localResults.map((work) => (
-                  <button type="button" className="result-card" key={work.id} onClick={() => void openWork(work)}>
-                    <span className="result-source">我的记录</span>
-                    <strong>{work.title}</strong>
-                    <span className="result-meta">{TYPE_LABELS[work.workType]} · {work.releaseYear ?? '年份未填'}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {results.length > 0 && (
-            <div className="result-group">
-              <h3>测试目录</h3>
-              <div className="result-grid">
-                {results.map((result) => (
-                  <button type="button" className="result-card" key={result.id} onClick={() => void openResult(result)}>
-                    <span className="result-source">测试目录 · synthetic</span>
-                    <strong>{result.title}</strong>
-                    <span className="result-meta">{TYPE_LABELS[result.workType]} · {result.releaseYear ?? '年份未填'} · {result.providerExternalId}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {searchState === 'idle' && query.trim() && results.length === 0 && localResults.length === 0 && (
-            <div className="empty-state">
-              <p>目录里没有找到“{query.trim()}”。你可以自己创建一件作品，它只属于你的博物馆。</p>
-            </div>
-          )}
-        </section>
-
-        <section className="cinema-create" aria-labelledby="create-title">
-          <h2 id="create-title">目录里没有？自己创建</h2>
-          <form onSubmit={(event) => void handleCreateWork(event)} className="inline-form">
-            <label htmlFor="new-work-title">作品名称</label>
-            <input id="new-work-title" value={newTitle} onChange={(event) => setNewTitle(event.target.value)} maxLength={300} required placeholder="例如：我的无名电影" />
-            <label htmlFor="new-work-type">类型</label>
-            <select id="new-work-type" value={newType} onChange={(event) => setNewType(event.target.value as WorkType)}>
-              {WORK_TYPES.map((type) => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}
-            </select>
-            <button type="submit" className="primary-action" disabled={busy}>创建作品</button>
-          </form>
-        </section>
-
-        {activeWork && (
-          <section className="work-detail" aria-labelledby="work-title">
-            <div className="work-head">
-              <span className="section-kicker">我的作品 · {TYPE_LABELS[activeWork.workType]}</span>
-              <h2 id="work-title">{activeWork.title}</h2>
-              <p className="field-hint">
-                {activeWork.sourceType === 'fixture'
-                  ? `测试目录 · ${activeWork.providerNamespace}:${activeWork.providerExternalId}`
-                  : '我创建的作品'}
-                {activeWork.releaseYear ? ` · ${activeWork.releaseYear}` : ''}
-              </p>
-            </div>
-
-            <div className="relation-row" role="group" aria-label="我与这部作品的关系">
-              {WORK_RELATION_STATES.map((state) => (
-                <button
-                  type="button"
-                  key={state}
-                  className={`relation-chip${relation?.relationState === state ? ' is-active' : ''}`}
-                  aria-pressed={relation?.relationState === state}
-                  disabled={busy}
-                  onClick={() => void handleRelation(state)}
-                >
-                  {RELATION_LABELS[state]}
-                </button>
-              ))}
-            </div>
-            <p className="field-hint">重复点击不会产生重复记录；只会更新同一条关系。</p>
-
-            <div className="record-form-wrap">
-              <h3>记录一次观看</h3>
-              <form className="record-form" onSubmit={(event) => void handleRecord(event)}>
-                <label htmlFor="watched-at">观看时间</label>
-                <input id="watched-at" type="datetime-local" value={watchedAt} onChange={(event) => setWatchedAt(event.target.value)} required />
-                <label htmlFor="progress-kind">观看进度</label>
-                <select id="progress-kind" value={progressKind} onChange={(event) => setProgressKind(event.target.value as ProgressKind)}>
-                  <option value="complete">完整观看</option>
-                  <option value="partial">部分观看</option>
-                  <option value="episode">单集</option>
-                  <option value="rewatch">重看</option>
-                </select>
-                <label htmlFor="venue">在哪里看（选填）</label>
-                <input id="venue" value={venue} onChange={(event) => setVenue(event.target.value)} maxLength={120} />
-                <label htmlFor="review">影评 / 当时的感受（选填）</label>
-                <textarea id="review" rows={4} value={review} onChange={(event) => setReview(event.target.value)} maxLength={4000} />
-                <label className="checkbox-row" htmlFor="spoiler"><input id="spoiler" type="checkbox" checked={spoiler} onChange={(event) => setSpoiler(event.target.checked)} /> 包含剧透</label>
-                <button type="submit" className="primary-action" disabled={busy || !relation}>保存观看记录</button>
-                {!relation && <p className="field-hint">先点亮一种关系，才能保存观看记录。</p>}
-              </form>
-            </div>
-
-            <div className="event-list">
-              <h3>我的观看记录</h3>
-              {events.length === 0 && <p className="field-hint">还没有记录。一次观看，一句话，一张截图，都可以。</p>}
-              {events.map((event) => (
-                <CinemaEvent
-                  key={event.id}
-                  event={event}
-                  portsRef={ports}
-                  busy={busy}
-                  onMedia={(file) => void handleMedia(event.id, file)}
-                  onOpenViewer={(id) => void openViewer(id)}
-                  onTrash={() => void (async () => { await trashViewing(await ports(), event.id); await refresh(); })()}
+      <section className="hall-section" aria-label="作品">
+        <div className="workspace">
+          <div className="workspace-main">
+            <div className="hall-toolbar">
+              <div className="field">
+                <label className="sr-only" htmlFor="cinema-query">搜索作品</label>
+                <input
+                  id="cinema-query"
+                  type="search"
+                  value={query}
+                  placeholder="搜索作品名称"
+                  onChange={(event) => setQuery(event.target.value)}
                 />
-              ))}
+              </div>
+              <button type="button" className="btn" onClick={() => setCreateOpen((open) => !open)} aria-expanded={createOpen}>
+                {createOpen ? '取消' : '添加作品'}
+              </button>
             </div>
-          </section>
-        )}
 
-        <section className="timeline-section" aria-labelledby="timeline-title">
-          <h2 id="timeline-title">人生时间线 · 影视</h2>
-          {timeline.length === 0 && <p className="field-hint">时间线还是空的。保存第一条观看记录后，它会出现在这里。</p>}
-          <ol className="timeline-list">
+            {createOpen ? (
+              <form className="trip-form" onSubmit={(event) => void handleCreateWork(event)}>
+                <h2>新作品</h2>
+                <div className="field">
+                  <label htmlFor="new-work-title">名称</label>
+                  <input
+                    id="new-work-title"
+                    value={newTitle}
+                    onChange={(event) => setNewTitle(event.target.value)}
+                    maxLength={300}
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="new-work-type">类型</label>
+                  <select id="new-work-type" value={newType} onChange={(event) => setNewType(event.target.value as WorkType)}>
+                    {WORK_TYPES.map((type) => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}
+                  </select>
+                </div>
+                <div className="form-actions">
+                  <span />
+                  <button type="submit" className="btn btn--primary" disabled={busy}>添加</button>
+                </div>
+              </form>
+            ) : null}
+
+            {searchState === 'loading' ? <p className="notice notice--muted" role="status">搜索中</p> : null}
+            {searchState === 'error' ? <p className="notice notice--error" role="alert">{searchError}</p> : null}
+
+            {shelfItems.length === 0 ? (
+              <p className="empty">
+                {query.trim() ? `没有找到「${query.trim()}」。` : '还没有作品。搜索名称，或自己添加一部。'}
+              </p>
+            ) : (
+              <div className="shelf">
+                {shelfItems.map((item) => (
+                  <button
+                    type="button"
+                    className="shelf-item"
+                    key={item.key}
+                    aria-current={activeWork?.id === item.work.id ? 'true' : undefined}
+                    onClick={() => { if (item.result) void openResult(item.result); else void openWork(item.work); }}
+                  >
+                    <span className="shelf-source">
+                      {item.work.sourceType === 'fixture' ? '目录' : '我的'}
+                      {item.work.releaseYear ? ` · ${item.work.releaseYear}` : ''}
+                    </span>
+                    <span className="shelf-title">{item.work.title}</span>
+                    <span className="shelf-meta">
+                      {TYPE_LABELS[item.work.workType]}
+                      {workStats.get(item.work.id) ? ` · ${RELATION_LABELS[workStats.get(item.work.id)!.state]} · ${workStats.get(item.work.id)!.count} 次` : ''}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {activeWork ? (
+            <aside className="workspace-panel" aria-label="作品详情">
+              <div className="panel-head">
+                <div>
+                  <p className="panel-meta">
+                    {TYPE_LABELS[activeWork.workType]}
+                    {activeWork.releaseYear ? ` · ${activeWork.releaseYear}` : ''}
+                  </p>
+                  <h2 className="panel-title">{activeWork.title}</h2>
+                </div>
+                <button type="button" className="btn btn--quiet panel-close" onClick={() => setActiveWork(null)}>
+                  关闭
+                </button>
+              </div>
+
+              <div className="chip-row" role="group" aria-label="观看状态">
+                {WORK_RELATION_STATES.map((state) => (
+                  <button
+                    type="button"
+                    key={state}
+                    className="chip"
+                    aria-pressed={relation?.relationState === state}
+                    disabled={busy}
+                    onClick={() => void handleRelation(state)}
+                  >
+                    {RELATION_LABELS[state]}
+                  </button>
+                ))}
+              </div>
+              {!relation ? <p className="field-hint">选择一种状态后即可记录。</p> : null}
+
+              <div className="panel-block">
+                <h3 className="hall-label">记录一次观看</h3>
+                <form className="panel-form" onSubmit={(event) => void handleRecord(event)}>
+                  <div className="field">
+                    <label htmlFor="watched-at">时间</label>
+                    <input id="watched-at" type="datetime-local" value={watchedAt} onChange={(event) => setWatchedAt(event.target.value)} required />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="progress-kind">进度</label>
+                    <select id="progress-kind" value={progressKind} onChange={(event) => setProgressKind(event.target.value as ProgressKind)}>
+                      {(Object.keys(PROGRESS_LABELS) as ProgressKind[]).map((kind) => (
+                        <option key={kind} value={kind}>{PROGRESS_LABELS[kind]}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="venue">地点（选填）</label>
+                    <input id="venue" value={venue} onChange={(event) => setVenue(event.target.value)} maxLength={120} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="review">文字（选填）</label>
+                    <textarea id="review" rows={4} value={review} onChange={(event) => setReview(event.target.value)} maxLength={4000} />
+                  </div>
+                  <label className="check-row" htmlFor="spoiler">
+                    <input id="spoiler" type="checkbox" checked={spoiler} onChange={(event) => setSpoiler(event.target.checked)} />
+                    包含剧透
+                  </label>
+                  <button type="submit" className="btn btn--primary" disabled={busy || !relation}>
+                    保存
+                  </button>
+                </form>
+              </div>
+
+              <div className="panel-block">
+                <div className="hall-section-head">
+                  <h3 className="hall-label">观看记录</h3>
+                  <span className="hall-count">{events.length}</span>
+                </div>
+                {events.length === 0 ? <p className="empty">还没有记录。</p> : null}
+                {events.map((event) => (
+                  <CinemaEvent
+                    key={event.id}
+                    event={event}
+                    portsRef={ports}
+                    busy={busy}
+                    onMedia={(file) => void handleMedia(event.id, file)}
+                    onOpenViewer={setViewerUrl}
+                    onTrash={() => void (async () => { await trashViewing(await ports(), event.id); setMessage('已移入垃圾箱'); await refresh(); })()}
+                  />
+                ))}
+              </div>
+            </aside>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="hall-section" aria-label="时间线">
+        <div className="hall-section-head">
+          <h2 className="hall-label">时间线</h2>
+          <span className="hall-count">{timeline.length}</span>
+        </div>
+        {timeline.length === 0 ? (
+          <p className="empty">还没有观看记录。</p>
+        ) : (
+          <ol className="timeline">
             {timeline.map((entry) => (
               <li key={entry.eventId}>
                 <time>{displayTime(entry.watchedAt)}</time>
                 <div>
                   <strong>{entry.workTitle}</strong>
-                  {entry.reviewText && <p className={entry.spoilerLevel === 'contains_spoilers' ? 'spoiler' : ''}>{entry.reviewText}</p>}
-                  <span className="field-hint">{RELATION_LABELS[entry.relationState]} · {entry.media.length} 张图片</span>
+                  {entry.reviewText ? (
+                    <p className={entry.spoilerLevel === 'contains_spoilers' ? 'spoiler' : undefined}>{entry.reviewText}</p>
+                  ) : null}
+                  <p className="timeline-meta">
+                    {RELATION_LABELS[entry.relationState]}
+                    {entry.media.length > 0 ? ` · ${entry.media.length} 张图片` : ''}
+                  </p>
                 </div>
               </li>
             ))}
           </ol>
-        </section>
-
-        {trashed.length > 0 && (
-          <section className="trash-section" aria-labelledby="trash-title">
-            <h2 id="trash-title">垃圾箱</h2>
-            {trashed.map((event) => (
-              <div className="trash-row" key={event.id}>
-                <span>{displayTime(event.watchedAt)} · {event.reviewText?.slice(0, 40) ?? '无影评'}</span>
-                <button type="button" className="text-action" onClick={() => void (async () => { await restoreViewing(await ports(), event.id); await refresh(); })()}>恢复</button>
-              </div>
-            ))}
-          </section>
         )}
+      </section>
 
-        {myWorks.length > 0 && (
-          <section className="mine-section" aria-labelledby="mine-title">
-            <h2 id="mine-title">我的影视（{myWorks.length}）</h2>
-            <div className="result-grid">
-              {myWorks.map((work) => (
-                <button type="button" className="result-card" key={work.id} onClick={() => void openWork(work)}>
-                  <span className="result-source">{work.sourceType === 'fixture' ? '测试目录' : '我的记录'}</span>
-                  <strong>{work.title}</strong>
-                  <span className="result-meta">{TYPE_LABELS[work.workType]} · {work.releaseYear ?? '年份未填'}</span>
-                </button>
-              ))}
+      {trashed.length > 0 ? (
+        <details className="disclosure">
+          <summary>垃圾箱（{trashed.length}）</summary>
+          {trashed.map((event) => (
+            <div className="row-item" key={event.id}>
+              <span>{displayTime(event.watchedAt)}{event.reviewText ? ` · ${event.reviewText.slice(0, 40)}` : ''}</span>
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => void (async () => { await restoreViewing(await ports(), event.id); setMessage('已恢复'); await refresh(); })()}
+              >
+                恢复
+              </button>
             </div>
-          </section>
-        )}
+          ))}
+        </details>
+      ) : null}
 
-        {message && <p className="success-note" role="status">{message}</p>}
-        {error && <p className="state-error" role="alert">{error}</p>}
-        <Link className="back-link" href="/">← 回到人生博物馆</Link>
-      </main>
+      {viewerUrl ? <ImageViewer url={viewerUrl} onClose={() => setViewerUrl(null)} /> : null}
+    </HallShell>
+  );
+}
 
-      {viewerUrl && (
-        <div className="viewer-backdrop" role="presentation" onClick={closeViewer}>
-          <div className="viewer-panel" role="dialog" aria-modal="true" aria-label="图片查看器" onClick={(event) => event.stopPropagation()}>
-            <img src={viewerUrl} alt="用户上传的观看记录图片" />
-            <button type="button" className="primary-action" onClick={closeViewer}>关闭</button>
-          </div>
-        </div>
-      )}
-    </>
+function ImageViewer({ url, onClose }: { url: string; onClose(): void }) {
+  const ref = useRef<HTMLDialogElement | null>(null);
+  useEffect(() => {
+    if (ref.current && !ref.current.open) ref.current.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="lightbox"
+      aria-label="图片查看器"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+    >
+      <div className="lightbox-bar">
+        <button type="button" className="btn" onClick={onClose}>关闭</button>
+      </div>
+      <img src={url} alt="" />
+    </dialog>
+  );
+}
+
+function MediaThumb({ assetId, onOpen }: { assetId: string; onOpen(url: string): void }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    void (async () => {
+      const handle = await getWebStore();
+      const row = await handle.store.first<{ local_relative_path: string; mime_type: string }>(
+        'SELECT local_relative_path, mime_type FROM media_asset WHERE id = ?', [assetId],
+      );
+      if (!row) throw new Error('媒体记录缺失');
+      const blob = await readMediaBlob(row.local_relative_path);
+      if (!blob) throw new Error('媒体文件缺失');
+      if (cancelled) return;
+      objectUrl = URL.createObjectURL(new Blob([blob], { type: row.mime_type }));
+      setUrl(objectUrl);
+    })().catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [assetId]);
+
+  if (failed) return <span className="media-thumb"><span>不可用</span></span>;
+  if (!url) return <span className="media-thumb"><span>读取中</span></span>;
+  return (
+    <button type="button" className="media-thumb" onClick={() => onOpen(url)} aria-label="查看图片">
+      <img src={url} alt="" />
+    </button>
   );
 }
 
@@ -548,7 +666,7 @@ function CinemaEvent({
   portsRef: () => Promise<WebPorts>;
   busy: boolean;
   onMedia(file: File | undefined): void;
-  onOpenViewer(assetId: string): void;
+  onOpenViewer(url: string): void;
   onTrash(): void;
 }) {
   const [bindings, setBindings] = useState<readonly { id: string; assetId: string; caption: string | null; role: MediaRole }[]>([]);
@@ -564,28 +682,27 @@ function CinemaEvent({
   }, [event.id, portsRef]);
 
   return (
-    <article className="event-card">
-      <header>
-        <time>{displayTime(event.watchedAt)}</time>
-        <span className="field-hint">{event.progressKind} · {event.venue ?? '未填写地点'}</span>
-      </header>
-      {event.reviewText && <p className={event.spoilerLevel === 'contains_spoilers' ? 'spoiler' : ''}>{event.reviewText}</p>}
-      {bindings.length > 0 && (
-        <div className="media-strip">
-          {bindings.map((binding) => (
-            <button type="button" key={binding.id} className="media-thumb" onClick={() => onOpenViewer(binding.assetId)} aria-label="查看图片">
-              <span>查看图片</span>
-            </button>
-          ))}
+    <article className="event">
+      <time className="event-time" dateTime={new Date(event.watchedAt).toISOString()}>{displayTime(event.watchedAt)}</time>
+      <p className="event-sub">
+        {PROGRESS_LABELS[event.progressKind]}
+        {event.venue ? ` · ${event.venue}` : ''}
+      </p>
+      {event.reviewText ? (
+        <p className={event.spoilerLevel === 'contains_spoilers' ? 'event-text spoiler' : 'event-text'}>{event.reviewText}</p>
+      ) : null}
+      {bindings.length > 0 ? (
+        <div className="media-grid">
+          {bindings.map((binding) => <MediaThumb key={binding.id} assetId={binding.assetId} onOpen={onOpenViewer} />)}
         </div>
-      )}
-      <footer className="event-actions">
-        <label className="text-action">
-          添加截图
-          <input type="file" accept="image/*" disabled={busy} onChange={(input) => onMedia(input.target.files?.[0])} />
+      ) : null}
+      <div className="event-actions">
+        <label className="file-action">
+          添加图片
+          <input type="file" accept="image/*" disabled={busy} onChange={(input) => { onMedia(input.target.files?.[0]); input.target.value = ''; }} />
         </label>
-        <button type="button" className="text-action text-action--danger" onClick={onTrash}>删除记录</button>
-      </footer>
+        <button type="button" className="text-link text-link--danger" onClick={onTrash}>移入垃圾箱</button>
+      </div>
     </article>
   );
 }

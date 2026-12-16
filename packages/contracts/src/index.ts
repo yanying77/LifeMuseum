@@ -102,6 +102,8 @@ export interface CatalogWorkRepository {
   findById(id: string): Promise<import('@lifemuseum/domain').CatalogWork | null>;
   searchLocal(query: string, limit?: number): Promise<readonly import('@lifemuseum/domain').CatalogWork[]>;
   listMine(museumId: string): Promise<readonly import('@lifemuseum/domain').CatalogWork[]>;
+  /** Works the profile created itself, independent of any relation state. */
+  listCreated(ownerProfileId: string): Promise<readonly import('@lifemuseum/domain').CatalogWork[]>;
 }
 
 export interface UserWorkRelationRepository {

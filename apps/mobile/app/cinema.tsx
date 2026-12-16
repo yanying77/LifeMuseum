@@ -12,7 +12,6 @@ import {
   Text,
   TextInput,
   View,
-  useColorScheme,
 } from 'react-native';
 import {
   createUserCinemaWork,
@@ -38,6 +37,7 @@ import {
   type WorkType,
 } from '@lifemuseum/domain';
 import { nativeTokens } from '@lifemuseum/design-tokens/native';
+import { hallPalette } from '../src/museum/hall-theme';
 import { useMuseum } from '../src/museum/museum-provider';
 import { createMobileCinemaPorts } from '../src/museum/cinema-ports';
 import { getMobileStore } from '../src/museum/store-singleton';
@@ -124,7 +124,7 @@ function displayTime(timestamp: number): string {
 }
 
 export default function CinemaScreen() {
-  const palette = nativeTokens[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const palette = hallPalette;
   const { status: museumStatus, museum, profile } = useMuseum();
   const provider = useMemo(() => new FixtureCatalogProvider(), []);
 
@@ -435,9 +435,9 @@ export default function CinemaScreen() {
   if (museumStatus === 'loading') {
     return (
       <View style={[styles.screen, styles.centered, { backgroundColor: palette.color.canvas }]}>
-        <StatusBar style="auto" />
+        <StatusBar style="light" />
         <ActivityIndicator color={palette.color.action} />
-        <Text style={[styles.body, { color: palette.color.muted }]}>正在打开你的本地博物馆…</Text>
+        <Text style={[styles.body, { color: palette.color.muted }]}>正在打开本地记录</Text>
       </View>
     );
   }
@@ -445,38 +445,37 @@ export default function CinemaScreen() {
   if (museumStatus !== 'ready' || !museum) {
     return (
       <View style={[styles.screen, styles.centered, { backgroundColor: palette.color.canvas }]}>
-        <StatusBar style="auto" />
-        <Text style={[styles.body, { color: palette.color.muted }]}>请先回到首页创建本地博物馆。</Text>
-        <Link href="/" style={[styles.link, { color: palette.color.action }]}>← 回到人生博物馆</Link>
+        <StatusBar style="light" />
+        <Text style={[styles.body, { color: palette.color.muted }]}>还没有博物馆。</Text>
+        <Link href="/" style={[styles.link, { color: palette.color.action }]}>回到展馆</Link>
       </View>
     );
   }
 
   return (
     <View style={[styles.screen, { backgroundColor: palette.color.canvas }]}>
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Link href="/" style={[styles.back, { color: palette.color.action }]}>← 回到人生博物馆</Link>
-        <Text style={[styles.kicker, { color: palette.color.cinema }]}>HALL 02 · CINEMA</Text>
-        <Text accessibilityRole="header" style={[styles.title, { color: palette.color.text }]}>影视馆</Text>
+        <Link href="/" style={[styles.back, { color: palette.color.action }]}>回到展馆</Link>
+        <Text style={[styles.kicker, { color: palette.color.cinema }]}>02 影视</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: palette.color.text }]}>影视</Text>
         <Text style={[styles.body, { color: palette.color.muted }]}>
-          公共目录只提供作品名称和测试数据。封面、截图、影评和观看时间，都是属于你自己的记录。
+          看过的作品、当时的文字与截图。
         </Text>
 
         {message && <Text accessibilityLiveRegion="polite" style={[styles.success, { color: palette.color.action }]}>{message}</Text>}
         {error && <Text accessibilityLiveRegion="polite" style={[styles.error, { color: palette.color.cinema }]}>{error}</Text>}
 
-        <Section title="找一部作品" palette={palette}>
+        <Section title="作品" palette={palette}>
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="搜索测试目录，或输入“模拟错误”"
+            placeholder="搜索作品名称"
             placeholderTextColor={palette.color.muted}
             accessibilityLabel="搜索影视作品"
             autoCorrect={false}
             style={[styles.input, { color: palette.color.text, backgroundColor: palette.color.surface, borderColor: palette.color.border }]}
           />
-          <Text style={[styles.hint, { color: palette.color.muted }]}>目录是合成测试数据，不含真实海报。</Text>
           {searchState === 'loading' && <Text style={[styles.hint, { color: palette.color.action }]}>正在搜索…</Text>}
           {searchState === 'error' && <Text accessibilityLiveRegion="polite" style={[styles.error, { color: palette.color.cinema }]}>{searchError}</Text>}
 
@@ -491,13 +490,13 @@ export default function CinemaScreen() {
 
           {results.length > 0 && (
             <View style={styles.resultGroup}>
-              <Text style={[styles.subHeading, { color: palette.color.text }]}>测试目录</Text>
+              <Text style={[styles.subHeading, { color: palette.color.text }]}>目录</Text>
               {results.map((result) => (
                 <ResultCard
                   key={result.id}
                   title={result.title}
-                  meta={`${TYPE_LABELS[result.workType]} · ${result.releaseYear ?? '年份未填'} · ${result.providerExternalId}`}
-                  source="synthetic"
+                  meta={`${TYPE_LABELS[result.workType]}${result.releaseYear ? ` · ${result.releaseYear}` : ''}`}
+                  source="目录"
                   onPress={() => void openResult(result)}
                   disabled={busy}
                   palette={palette}
@@ -507,11 +506,11 @@ export default function CinemaScreen() {
           )}
 
           {searchState === 'idle' && query.trim() && results.length === 0 && localResults.length === 0 && (
-            <Text style={[styles.hint, { color: palette.color.muted }]}>目录里没有找到“{query.trim()}”。你可以自己创建一件作品。</Text>
+            <Text style={[styles.hint, { color: palette.color.muted }]}>没有找到“{query.trim()}”。</Text>
           )}
         </Section>
 
-        <Section title="目录里没有？自己创建" palette={palette}>
+        <Section title="新作品" palette={palette}>
           <TextInput
             value={newTitle}
             onChangeText={setNewTitle}
@@ -542,9 +541,7 @@ export default function CinemaScreen() {
         {activeWork && (
           <Section title={`我的作品 · ${activeWork.title}`} palette={palette}>
             <Text style={[styles.hint, { color: palette.color.muted }]}>
-              {activeWork.sourceType === 'fixture'
-                ? `测试目录 · ${activeWork.providerNamespace}:${activeWork.providerExternalId}`
-                : '我创建的作品'}
+              {TYPE_LABELS[activeWork.workType]}
               {activeWork.releaseYear ? ` · ${activeWork.releaseYear}` : ''}
             </Text>
 
@@ -561,7 +558,7 @@ export default function CinemaScreen() {
                 />
               ))}
             </ScrollView>
-            <Text style={[styles.hint, { color: palette.color.muted }]}>重复点击只会更新同一条关系。</Text>
+            <Text style={[styles.hint, { color: palette.color.muted }]}></Text>
 
             <Text style={[styles.subHeading, { color: palette.color.text }]}>记录一次观看</Text>
             <Text style={[styles.fieldLabel, { color: palette.color.muted }]}>观看时间（YYYY-MM-DD HH:mm）</Text>
@@ -609,10 +606,10 @@ export default function CinemaScreen() {
             >
               <Text style={[styles.primaryText, { color: palette.color['action-text'] }]}>保存观看记录</Text>
             </Pressable>
-            {!relation && <Text style={[styles.hint, { color: palette.color.muted }]}>先点亮一种关系，才能保存观看记录。</Text>}
+            {!relation && <Text style={[styles.hint, { color: palette.color.muted }]}>先选择一种状态。</Text>}
 
             <Text style={[styles.subHeading, { color: palette.color.text }]}>我的观看记录</Text>
-            {events.length === 0 && <Text style={[styles.hint, { color: palette.color.muted }]}>还没有记录。一次观看，一句话，一张截图，都可以。</Text>}
+            {events.length === 0 && <Text style={[styles.hint, { color: palette.color.muted }]}>还没有记录。</Text>}
             {events.map((event) => (
               <EventCard
                 key={event.id}
@@ -628,8 +625,8 @@ export default function CinemaScreen() {
           </Section>
         )}
 
-        <Section title="人生时间线 · 影视" palette={palette}>
-          {timeline.length === 0 && <Text style={[styles.hint, { color: palette.color.muted }]}>时间线还是空的。保存第一条观看记录后，它会出现在这里。</Text>}
+        <Section title="时间线" palette={palette}>
+          {timeline.length === 0 && <Text style={[styles.hint, { color: palette.color.muted }]}>还没有观看记录。</Text>}
           {timeline.map((entry) => (
             <TimelineCard key={entry.eventId} entry={entry} palette={palette} />
           ))}
@@ -661,7 +658,7 @@ export default function CinemaScreen() {
                 key={work.id}
                 title={work.title}
                 meta={`${TYPE_LABELS[work.workType]} · ${work.releaseYear ?? '年份未填'}`}
-                source={work.sourceType === 'fixture' ? '测试目录' : '我的记录'}
+                source={work.sourceType === 'fixture' ? '目录' : '我的'}
                 onPress={() => void openWork(work)}
                 disabled={busy}
                 palette={palette}
@@ -671,7 +668,7 @@ export default function CinemaScreen() {
         )}
 
         <Text style={[styles.note, { color: palette.color.muted }]}>
-          记录只保存在这台设备上。请定期到备份页导出加密备份，不要把唯一的生活记录留在一台设备里。
+          只保存在这台设备上。定期导出备份。
         </Text>
       </ScrollView>
 
@@ -689,7 +686,7 @@ export default function CinemaScreen() {
   );
 }
 
-type Palette = (typeof nativeTokens)[keyof typeof nativeTokens];
+type Palette = typeof hallPalette;
 
 function Section({ title, palette, children }: { title: string; palette: Palette; children: ReactNode }) {
   return (

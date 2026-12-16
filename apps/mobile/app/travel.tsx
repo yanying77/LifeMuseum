@@ -9,7 +9,6 @@ import {
   Text,
   TextInput,
   View,
-  useColorScheme,
 } from 'react-native';
 import {
   buildTravelSnapshot,
@@ -19,10 +18,9 @@ import {
   type TravelSnapshot,
 } from '@lifemuseum/application';
 import {
-  createDeferredWorldGlobeAdapter,
-  createTencentRegionalMapAdapter,
 } from '@lifemuseum/contracts';
 import { nativeTokens } from '@lifemuseum/design-tokens/native';
+import { hallPalette } from '../src/museum/hall-theme';
 import {
   GEO_RELATION_STATES,
   type GeoLevel,
@@ -58,10 +56,8 @@ const LEVEL_LABELS: Record<GeoLevel, string> = {
 type MobilePorts = ReturnType<typeof createMobileTravelPorts>;
 
 export default function TravelScreen() {
-  const palette = nativeTokens[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const palette = hallPalette;
   const { status: museumStatus, museum, profile } = useMuseum();
-  const worldGlobe = useMemo(() => createDeferredWorldGlobeAdapter(), []);
-  const regionalMap = useMemo(() => createTencentRegionalMapAdapter(), []);
 
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState<readonly GeoUnit[]>([]);
@@ -165,34 +161,23 @@ export default function TravelScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: palette.color.canvas }]}>
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.wordmark, { color: palette.color.text }]}>LifeMuseum / 人生博物馆</Text>
+        <Text style={[styles.wordmark, { color: palette.color.text }]}>LifeMuseum</Text>
         <View style={[styles.line, { backgroundColor: palette.color.border }]} />
 
-        <Text style={[styles.kicker, { color: palette.color.action }]}>HALL 06 · TRAVEL SPIKE</Text>
+        <Text style={[styles.kicker, { color: palette.color.action }]}>06 旅游</Text>
         <Text accessibilityRole="header" style={[styles.heading, { color: palette.color.text }]}>
-          旅游馆
+          旅游
         </Text>
         <Text style={[styles.copy, { color: palette.color.muted }]}>
-          把去过的地方，变成可以回看的旅途。一次旅行、到访地点和记忆分别保存，照片只留在本机。
+          去过的城市、住过的地方、下一站。
         </Text>
-
-        <View style={[styles.adapterNote, { borderColor: palette.color.border, backgroundColor: palette.color.surface }]}>
-          <Text style={[styles.adapterState, { color: palette.color.text }]}>全球 3D 地球 · 暂缓</Text>
-          <Text style={[styles.note, { color: palette.color.muted }]}>{worldGlobe.reason}</Text>
-        </View>
-        <View style={[styles.adapterNote, { borderColor: palette.color.border, backgroundColor: palette.color.surface }]}>
-          <Text style={[styles.adapterState, { color: palette.color.text }]}>区域地图 · 腾讯位置服务</Text>
-          <Text style={[styles.note, { color: palette.color.muted }]}>
-            {regionalMap.reason} 移动端地图 SDK 与真机权限验证延后；本页只做本地关系记录。
-          </Text>
-        </View>
 
         {museumStatus === 'loading' && (
           <View style={styles.stateBlock}>
             <ActivityIndicator style={styles.spinner} color={palette.color.action} />
-            <Text style={[styles.note, { color: palette.color.muted }]}>正在打开本地加密数据库…</Text>
+            <Text style={[styles.note, { color: palette.color.muted }]}>正在打开本地记录</Text>
           </View>
         )}
 
@@ -202,18 +187,18 @@ export default function TravelScreen() {
 
         {museumStatus === 'onboarding' && (
           <Text style={[styles.note, { color: palette.color.muted }]}>
-            请先回到博物馆首页完成建馆，再来记录地点关系。
+            还没有博物馆。
           </Text>
         )}
 
         {museumStatus === 'ready' && (
           <>
             {museum && <MobileTravelJournal museumId={museum.id} units={snapshot.units} timezoneId={profile?.timezoneId ?? 'Asia/Shanghai'} />}
-            <Text style={[styles.sectionTitle, { color: palette.color.text }]}>选择地点</Text>
+            <Text style={[styles.sectionTitle, { color: palette.color.text }]}>地点</Text>
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="搜索北京、上海、杭州、香港、台北…"
+              placeholder="搜索城市或地区"
               placeholderTextColor={palette.color.muted}
               maxLength={80}
               autoCorrect={false}
@@ -221,7 +206,7 @@ export default function TravelScreen() {
               style={[styles.input, { color: palette.color.text, backgroundColor: palette.color.surface, borderColor: palette.color.border }]}
             />
             <Text style={[styles.note, { color: palette.color.muted }]}>
-              地理目录是人工整理的展示数据，不是测绘成果或权威边界数据。
+              地点为本地整理的示例目录。
             </Text>
 
             {searchResults.map((unit) => (
@@ -238,18 +223,18 @@ export default function TravelScreen() {
                 <Text style={[styles.cardKicker, { color: palette.color.muted }]}>{LEVEL_LABELS[unit.level]}</Text>
                 <Text style={[styles.cardTitle, { color: palette.color.text }]}>{unit.name}</Text>
                 <Text style={[styles.note, { color: palette.color.muted }]}>
-                  {unit.coordinates ? `${unit.coordinates.lat}, ${unit.coordinates.lng}` : '无展示坐标'}
+                  {snapshot.relations.some((relation) => relation.geoUnitId === unit.id) ? '已记录' : '未记录'}
                 </Text>
               </Pressable>
             ))}
             {searchResults.length === 0 && (
-              <Text style={[styles.note, { color: palette.color.muted }]}>本地目录没有找到“{query.trim()}”。</Text>
+              <Text style={[styles.note, { color: palette.color.muted }]}>没有找到“{query.trim()}”。</Text>
             )}
 
             {selectedUnit && (
               <View style={[styles.detailBlock, { borderColor: palette.color.border }]}>
                 <Text style={[styles.cardKicker, { color: palette.color.action }]}>
-                  SELECTED GEO UNIT · {LEVEL_LABELS[selectedUnit.level]}
+                  {LEVEL_LABELS[selectedUnit.level]}
                 </Text>
                 <Text accessibilityRole="header" style={[styles.detailTitle, { color: palette.color.text }]}>
                   {selectedUnit.name}
@@ -279,17 +264,14 @@ export default function TravelScreen() {
                     );
                   })}
                 </View>
-                <Text style={[styles.note, { color: palette.color.muted }]}>
-                  同一地点可以同时“去过”和“居住过”。“下一站”在整座博物馆里只有一个。
-                </Text>
               </View>
             )}
 
             <Text style={[styles.sectionTitle, { color: palette.color.text }]}>
-              我的地点关系（{snapshot.relations.length}）
+              已记录（{snapshot.relations.length}）
             </Text>
             {snapshot.relations.length === 0 && (
-              <Text style={[styles.note, { color: palette.color.muted }]}>还没有地点关系。选择一个地方，点亮第一种关系即可。</Text>
+              <Text style={[styles.note, { color: palette.color.muted }]}>还没有地点。选择一个地方，标记「去过」。</Text>
             )}
             {snapshot.relations.map((relation) => (
               <View key={relation.id} style={[styles.relationRow, { borderColor: palette.color.border }]}>
@@ -314,7 +296,7 @@ export default function TravelScreen() {
         )}
 
         <Link href="/" style={[styles.backLink, { color: palette.color.action }]}>
-          ← 回到人生博物馆
+          回到展馆
         </Link>
       </ScrollView>
     </View>

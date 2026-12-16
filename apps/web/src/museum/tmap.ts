@@ -24,6 +24,7 @@ interface TMapMarkerGeometry {
 
 interface TMapMultiMarker {
   on(event: 'click', handler: (event: { geometry: TMapMarkerGeometry }) => void): void;
+  setGeometries?(geometries: readonly TMapMarkerGeometry[]): void;
   destroy?(): void;
 }
 
@@ -123,6 +124,7 @@ export interface RegionalMapPoint {
 
 export interface RegionalMapHandle {
   focus(point: RegionalMapPoint): void;
+  setPoints(points: readonly RegionalMapPoint[]): void;
   destroy(): void;
 }
 
@@ -171,14 +173,17 @@ export function createRegionalMap(
     ]),
   );
 
-  const markers = new TMap.MultiMarker({
-    map,
-    styles,
-    geometries: points.map((point) => ({
+  const toGeometries = (items: readonly RegionalMapPoint[]): TMapMarkerGeometry[] =>
+    items.map((point) => ({
       id: point.id,
       styleId: point.state,
       position: new TMap.LatLng(point.lat, point.lng),
-    })),
+    }));
+
+  const markers = new TMap.MultiMarker({
+    map,
+    styles,
+    geometries: toGeometries(points),
   });
   markers.on('click', (event) => {
     if (event.geometry?.id) onSelect(event.geometry.id);
@@ -188,6 +193,9 @@ export function createRegionalMap(
     focus(point) {
       map.setCenter(new TMap.LatLng(point.lat, point.lng));
       map.setZoom(12);
+    },
+    setPoints(nextPoints) {
+      markers.setGeometries?.(toGeometries(nextPoints));
     },
     destroy() {
       markers.destroy?.();

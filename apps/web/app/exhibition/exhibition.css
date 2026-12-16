@@ -23,6 +23,18 @@
 }
 
 .exhibition a { color: var(--lm-scene-text); text-decoration: none; }
+.exhibition .skip {
+  position: absolute;
+  left: -100vw;
+  top: 8px;
+  z-index: 40;
+  padding: 12px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 2px;
+  background: rgba(16, 20, 17, 0.94);
+  font-size: 13px;
+}
+.exhibition .skip:focus { left: 16px; }
 .exhibition button {
   min-height: 44px;
   padding: 8px 16px;
@@ -196,8 +208,12 @@
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
   pointer-events: auto;
   font-size: 13px !important;
+  transition: transform var(--lm-motion-interface), border-color var(--lm-motion-interface), background var(--lm-motion-interface);
 }
-.exhibition-portal:hover:not(:disabled) { border-color: rgba(242, 220, 182, 0.75) !important; }
+.exhibition-portal:hover:not(:disabled) {
+  border-color: rgba(242, 220, 182, 0.78) !important;
+  transform: translateY(-1px);
+}
 .exhibition-portal span:first-child {
   color: rgba(242, 220, 182, 0.5);
   font-size: 11px;
@@ -365,10 +381,19 @@
   backdrop-filter: blur(22px) saturate(1.1);
   transform: translateX(-50%);
 }
-.exhibition-directory header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-.exhibition-directory h2 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: 0.02em; }
+.exhibition-directory header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+.exhibition-directory h2 { margin: 6px 0 0; font-size: 22px; font-weight: 500; letter-spacing: 0.02em; }
 .exhibition-directory > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .exhibition-directory > div button { min-height: 72px; padding: 12px 14px; border-radius: 2px; text-align: left; }
+.exhibition-directory > div button[data-open="true"] {
+  border-color: rgba(189, 151, 93, 0.52);
+  background: rgba(189, 151, 93, 0.09);
+}
+.exhibition-directory > div button[data-open="true"]:hover {
+  border-color: rgba(242, 220, 182, 0.85);
+  background: rgba(189, 151, 93, 0.16);
+}
+.exhibition-directory > div button:disabled { opacity: 0.45; border-color: rgba(255, 255, 255, 0.06); }
 .exhibition-directory strong { display: block; font-size: 15px; font-weight: 500; }
 .exhibition-directory small { display: block; margin-top: 6px; color: var(--lm-scene-muted); font-size: 11px; letter-spacing: 0.08em; }
 
@@ -411,6 +436,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .exhibition button,
+  .exhibition-portal,
   .exhibition-content,
   .exhibition-room-labels { transition: none; }
   .exhibition-portal { backdrop-filter: none; }

@@ -122,7 +122,11 @@ export function ExhibitionExperience() {
     : snapshot.travel;
   const selectedTrip = visibleTrips.find((trip) => trip.event.id === selection);
   const place = snapshot.places.find((item) => item.id === selectedPlace);
-  const route = room === 'cinema' ? '/cinema' : '/travel';
+  const cinemaHref = selectedViewing ? `/cinema?work=${encodeURIComponent(selectedViewing.workId)}` : '/cinema';
+  const travelNewHref = '/travel?new=1';
+  const travelPlacesHref = selectedPlace ? `/travel?tab=places&place=${encodeURIComponent(selectedPlace)}` : '/travel?tab=places';
+  const primaryHref = room === 'cinema' ? cinemaHref : travelNewHref;
+  const fullHref = room === 'cinema' ? cinemaHref : travelPlacesHref;
   useEffect(() => { engine.current?.showFilm(selectedViewing?.workTitle ?? null); }, [selectedViewing?.workTitle, sceneState]);
 
   return (
@@ -168,7 +172,7 @@ export function ExhibitionExperience() {
       </div>}
 
       {room !== 'lobby' && status === 'ready' && <aside ref={panel} tabIndex={-1} inert={!settled} className="exhibition-content" aria-label={ROOM_LABELS[room]} aria-busy={recordsState === 'loading'}>
-        <header className="exhibition-content-header"><div><span className="exhibition-number">{room === 'cinema' ? '02 / 影视' : '06 / 旅游'}</span><h2>{ROOM_LABELS[room]}</h2></div><Link className="exhibition-primary" href={route}>{room==='cinema'?'新增观看':'新增旅行'}</Link></header>
+        <header className="exhibition-content-header"><div><span className="exhibition-number">{room === 'cinema' ? '02 / 影视' : '06 / 旅游'}</span><h2>{ROOM_LABELS[room]}</h2></div><Link className="exhibition-primary" href={primaryHref}>{room==='cinema'?'新增观看':'新增旅行'}</Link></header>
         {recordsState === 'loading' && <p role="status">正在读取记录…</p>}
         {recordsState === 'error' && <div role="alert"><p>记录未能打开</p><button type="button" onClick={() => { void refresh().then(()=>setRecordReload((value)=>value+1)).catch(()=>setRecordsState('error')); }}>重新读取</button></div>}
         {recordsState === 'ready' && room === 'cinema' && <>
@@ -185,10 +189,10 @@ export function ExhibitionExperience() {
             {visibleTrips.map((entry)=><button type="button" key={entry.event.id} className="exhibition-record" onClick={()=>setSelection(entry.event.id)}><span className="exhibition-ticket" aria-hidden="true">↗</span><span><strong>{entry.event.title}</strong><time>{entry.event.startedOn} — {entry.event.endedOn}</time><small>{entry.visits.map((visit)=>visit.placeName).join(' · ')}</small></span><span aria-hidden="true">→</span></button>)}
           </div>}
         </>}
-        <Link className="exhibition-full-link" href={route}>{room === 'cinema' ? '全部影视与管理' : '地图与全部记录'} <span aria-hidden="true">↗</span></Link>
+        <Link className="exhibition-full-link" href={fullHref}>{room === 'cinema' ? '全部影视与管理' : '地图与全部记录'} <span aria-hidden="true">↗</span></Link>
       </aside>}
 
-      {directory&&<section className="exhibition-directory" aria-labelledby="exhibition-directory-title"><header><h2 id="exhibition-directory-title">展厅</h2><button type="button" onClick={()=>setDirectory(false)} aria-label="关闭展厅目录">×</button></header><div>{HALL_REGISTRY.map((hall)=><button key={hall.code} type="button" disabled={hall.code!=='cinema'&&hall.code!=='travel'} onClick={()=>{enter(hall.code as ExhibitionRoom);setDirectory(false);}}><strong>{hall.title}</strong><small>{hall.code==='cinema'?'放映厅':hall.code==='travel'?'旅行展台':'暂未开放'}</small></button>)}</div></section>}
+      {directory&&<section className="exhibition-directory" aria-labelledby="exhibition-directory-title"><header><div><span className="exhibition-number">2 / {HALL_REGISTRY.length} 已开放</span><h2 id="exhibition-directory-title">展厅</h2></div><button type="button" onClick={()=>setDirectory(false)} aria-label="关闭展厅目录">×</button></header><div>{HALL_REGISTRY.map((hall)=><button key={hall.code} type="button" data-open={hall.code==='cinema'||hall.code==='travel'?'true':'false'} disabled={hall.code!=='cinema'&&hall.code!=='travel'} onClick={()=>{enter(hall.code as ExhibitionRoom);setDirectory(false);}}><strong>{hall.title}</strong><small>{hall.code==='cinema'?'放映厅':hall.code==='travel'?'旅行展台':'暂未开放'}</small></button>)}</div></section>}
 
       {status === 'ready' && <nav id="exhibition-controls" className="exhibition-controls" aria-label="空间展馆导航">
         <button ref={returnButton} type="button" onClick={()=>enter('lobby')} disabled={!settled || sceneState !== 'ready'} aria-current={room==='lobby'?'page':undefined}>大厅</button>

@@ -194,6 +194,15 @@ export function createCatalogWorkRepository(context: RepositoryContext): Catalog
       );
       return rows.map(toWork);
     },
+    async listCreated(ownerProfileId) {
+      const rows = await context.db.all<CatalogWorkRow>(
+        `SELECT ${CATALOG_COLUMNS} FROM catalog_work
+         WHERE owner_profile_id = ? AND deleted_at IS NULL
+         ORDER BY created_at DESC`,
+        [ownerProfileId],
+      );
+      return rows.map(toWork);
+    },
   };
 }
 
