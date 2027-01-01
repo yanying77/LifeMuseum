@@ -1,100 +1,251 @@
-# LifeMuseum｜人生博物馆工程仓库
+<div align="center">
 
-此目录是实际工程 Monorepo。产品文档和 [Phase 0 启动包](../LifeMuseum_Phase0_工程启动包_V1.0/README.md) 保留在父目录，不作为 app 的运行时依赖。
+# 🏛️ LifeMuseum｜人生博物馆
 
-## 运行环境
+**光 = 记忆 · 一座在夜色里亮起来的私人人生博物馆**
 
-- Node 24.21.0 LTS（`.node-version`）；pnpm 10.17.1（`packageManager`）。
-- 本机若使用其他 Node，请使用版本管理器切换或使用忽略目录 `.toolchain/` 的项目本地 Node。
-- `pnpm install --frozen-lockfile`；安装完成后 `pnpm verify`。
-- `pnpm dev:web`、`pnpm dev:api`、`pnpm dev:mobile` 分别启动三个 app。
+*Local-First · 零账号追踪 · 22/22 全馆点亮 · 3D 空间大厅 & 地球仪 · 652 份本地实景封面 · AES-256-GCM 加密金库*
 
-## 模块
+[![Next.js 16](https://img.shields.io/badge/Next.js-16.3-111113?style=flat-square&logo=next.js&logoColor=f3efe6)](https://nextjs.org/)
+[![React 19](https://img.shields.io/badge/React-19.2-111113?style=flat-square&logo=react&logoColor=61dafb)](https://react.dev/)
+[![Three.js](https://img.shields.io/badge/Three.js-0.187-111113?style=flat-square&logo=threedotjs&logoColor=e8c488)](https://threejs.org/)
+[![Expo SDK 57](https://img.shields.io/badge/Expo-SDK_57-111113?style=flat-square&logo=expo&logoColor=f3efe6)](https://expo.dev/)
+[![PGlite + SQLCipher](https://img.shields.io/badge/Storage-PGlite_%2B_SQLCipher-111113?style=flat-square&color=2b2620)](./docs/ARCHITECTURE.md)
+[![Halls 22/22](https://img.shields.io/badge/Halls-22%2F22_Open-e8c488?style=flat-square&labelColor=111113)](./docs/HALLS_GUIDE.md)
 
-`apps/mobile`：Expo SDK 57 / Development Build，原生 config 插件启用 SQLCipher。
+<br />
 
-`apps/web`：Next.js 16；PGlite + IndexedDB 本地库，与未来服务端共用 PostgreSQL 方言。
+<img src="./docs/screenshots/01-3d-lobby.jpg" alt="LifeMuseum 3D 空间展馆大厅" width="100%" />
 
-`apps/api`：Fastify 最小模块化单体骨架；本地记录断网也能工作。
+</div>
 
-`packages/domain`：纯业务实体和规则。
+---
 
-`packages/contracts`：LocalStore / Repository / Catalog Provider 端口。
+## ✨ 为什么做 LifeMuseum？
 
-`packages/application`：本地建馆、媒体导入等用例编排。
-`packages/design-tokens`：DTCG Token 源；构建 Web CSS 与 Native Semantic Tokens。
+市面上的记录工具往往是冷冰冰的表格、孤立的影评站或依赖云端账号的社交广场。**LifeMuseum（记录人生）** 把你走过的城市、看过的电影、读过的书、单曲循环的黑胶、通关的游戏、吃过的风味与坚持的热爱，收进一座**完全属于你自己、离线保存在本地设备里**的深色美术馆：
 
-`packages/db-schema`：审查后的 SQLite 与 PostgreSQL Schema V0、SHA-256 校验和内联 SQL 生成脚本。
+- **本地优先，绝对隐私**：无需注册、无云端追踪、断网可用。Web 端采用 **PGlite（PostgreSQL WASM）+ IndexedDB**，移动端采用 **Expo SQLite + SQLCipher**，并支持导出 **Argon2id + AES-256-GCM** 加密的 `.lifemuseum` 单文件金库，随时离线迁徙与原子恢复。
+- **诚实策展，绝不伪造记忆**：首屏绝不虚构任何“假数据”、无排行榜、无焦虑打卡连胜。只有你真实记录的一部电影、一座城市、一次运动，才会在 3D 展馆、3D 地球仪、生命之光星图与人生长河时间线中真正亮起来。
+- **22 / 22 一级展厅大满贯开放**：从 01「我」策展主页、02 影视、03 小说、04 音乐、05 游戏、06 3D 地球仪旅游、07·08·15 生命之光、09·10 光影画廊、11 美食、12–14 器物，一直到 16 工作、17 现场、18 宠物、19 社交、20 生活、21 人生经历与长河时间线、22 星愿灯塔，全部实现真实本地持久化闭环。
+- **画廊级前端美学与实体交互工艺**：内置 **652 份真实高清封面与实景摄影**（电影海报、专辑封套、精装书封、官方游戏封面、全球城市与地标实拍、菜品与爱好摄影）；融合悬停实景预览纵卷、5 片胶片缩略图放映台、3 碟实体黑胶封套扇形轮播栈、顶部 2px 阅读进度丝带、可选 Web Audio 模拟机械触感微音效，完整适配桌面端（`1440×900`）与移动端（`390×844`）。
 
-`packages/hall-registry`：冻结的 22 个一级展厅注册表；新增展厅从这里扩展。
+---
 
-`packages/local-store`：两端共用的 `SqlLocalStore`、迁移运行器、Repository 实现和 UUIDv7 生成器。
+## 🖼️ 实机界面演示
 
-`packages/test-kit`：两端共享的存储契约测试与 node:sqlite 测试驱动。
+### 1. 01「我」策展人主页 · 作品集头图 & 悬停实景策展索引
 
-`packages/catalog-fixture`：影视馆合成目录；只用于本地纵向切片，不含真实海报或商业数据。
+摒弃传统后台 KPI 堆叠，采用全宽书房摄影头图 + 重叠馆长铭牌 + 单行细线统计栏；左侧植入悬停即滑切对应展厅实景画卷的策展索引（支持鼠标悬停与键盘聚焦），右侧粘滞承载 16 轴多维馆藏星盘雷达、年度回顾展报与 `1080×1620` 高清年度策展海报 PNG 导出。
 
-`packages/backup`：`.lifemuseum` V1 加密备份格式、Argon2id + AES-256-GCM 归档、逻辑数据库快照与原子恢复。
+| 策展人主页头图与统计栏 | 悬停实景策展索引、16 轴星盘雷达与年度展报 |
+| :---: | :---: |
+| ![01 我个人主页](./docs/screenshots/02-self-portfolio.jpg) | ![01 我悬停实景策展索引](./docs/screenshots/03-self-curator-index.jpg) |
 
-`packages/geo-fixture`：旅游馆 Spike 使用的人工整理地理展示目录；不是测绘成果或权威边界数据。
+---
 
-## 原生 Development Build
+### 2. 02 影视馆 · 5 片胶片缩略图放映台、228 部海报墙 & 虚化海报沉浸档案
 
-`apps/mobile/eas.json` 已提供 Android APK 和 iOS 真机 development profiles；`app.config.ts` 配置 `expo-dev-client`、`expo-sqlite.useSQLCipher: true`、`expo-image-picker`（影视馆截图导入）与 `expo-sharing`（备份文件导出）。`pnpm check:native` 会解析 Expo 配置。GitHub Actions 手动工作流包含 Android APK 与无签名 iOS 模拟器 Development Build 构建；加入 image picker 和 sharing 后仍需重建 Development Build。
+内置 **228 部**家喻户晓的经典作品，按 **电影 / 电视剧 / 综艺 / 日漫 / 国漫 / 纪录片与短剧** 六大板块与细分题材、地区、年代、观看状态、排序多维联动；主视觉配备右侧 `01–05` 胶片缩略图切换轨，点开任意影片即可进入带全宽虚化实景海报背景、1–10 刻度评分条、观影票根附件及免 Key 一键「自动换海报」的影人档案弹窗。
 
-本仓库尚不能凭配置文件宣称 SQLCipher Gate PASS。真实二进制、安装、`PRAGMA cipher_version`、密钥生命周期、迁移、备份和恢复仍需 EAS/本地构建与真机测试。详细状态见 [Development Build 证据](./docs/test-evidence/development-build/README.md)。
+| 5 片胶片缩略图放映台与六大板块条 | 228 部真实 2:3 电影海报墙 |
+| :---: | :---: |
+| ![02 影视放映台](./docs/screenshots/04-cinema-reel-hero.jpg) | ![02 影视海报墙](./docs/screenshots/05-cinema-poster-wall.jpg) |
 
-开发诊断页：Web `/storage-spike` 验证独立的 PGlite IndexedDB 测试库；Mobile 开发模式首页的“本地加密”入口验证独立 SQLCipher 测试库。它们不保存正式 Museum 内容；当前实测范围见 [Web Spike](./docs/test-evidence/storage-spike/2026-12-01-web-chromium.md) 与 [Mobile 准备状态](./docs/test-evidence/storage-spike/2026-12-01-mobile-probe-prep.md)。
+<div align="center">
+  <img src="./docs/screenshots/06-cinema-detail-modal.jpg" alt="02 影视全宽虚化海报沉浸详情弹窗" width="88%" />
+  <br />
+  <sub>影片沉浸档案弹窗：全宽虚化海报光晕、一键自动换海报 / 本地上传、观看状态、1–10 分刻度评分与观影票根记录</sub>
+</div>
 
-`.github/workflows/android-emulator-smoke.yml` 和 `ios-simulator-smoke.yml` 可复用已成功构建的 artifact 做虚拟设备安装与启动检查；手动运行时填入含产物的 Phase 0 CI run ID。模拟器检查不能替代 [真机连接与诊断](./docs/device-setup.md)。
+---
 
-## Step 1：本地持久化底座
+### 3. 06 旅游馆 · 3D 发光地球仪、横向国家与地标带 & 城市风貌明信片
 
-首次打开 Web 或 Mobile 会进入离线建馆流程：输入博物馆名字（默认“我的人生博物馆”）→ 同一事务内创建本地档案、Museum、22 馆 registry 和影视入口 → 首页从数据库读取入口展厅。无账号、无网络请求。
+基于 Three.js 打造的抗频闪 3D 夜色地球仪，区分**去过 / 居住过 / 下一站 / 想去 / 待探索**五种光效状态并支持个人旅行照片光柱投影；下方采用旅行指南流排布：大洲标签条 → 单行横向摄影国家带（34 个国家与地区，点击飞跃 3D 地球仪定位）→ 单行横向热门必游地标速选带（350+ 热门景点一键打卡）→ 85+ 城市实景明信片与完整旅行手记航线。
 
-Web 使用 `idb://lifemuseum-v0`；Mobile 使用 SQLCipher 数据库，key 保存在 SecureStore。两端通过 `packages/test-kit` 的同一套契约测试；SQLite 方言由 node:sqlite 代表，Postgres 方言由真实 PGlite 执行。详细结果与未验证边界见 [Step 1 证据](./docs/test-evidence/step1/2026-12-10-local-foundation.md)。
+| 实时 3D 地球仪与光柱投影 | 横向摄影国家带、热门地标带与城市明信片 |
+| :---: | :---: |
+| ![06 旅游 3D 地球仪](./docs/screenshots/07-travel-3d-globe.jpg) | ![06 旅游横向探索带与明信片](./docs/screenshots/08-travel-guide-ribbons.jpg) |
 
-## Step 2：影视馆纵向切片
+---
 
-影视馆已经在 Web 与 Mobile 两端建成可用闭环：合成目录搜索、自建作品、关系标记、观看记录、截图导入、人生时间线投影、垃圾箱与恢复。公共目录只提供作品名称与测试数据；影评、截图、观看时间等都写在本地博物馆自己的数据库里。
+### 4. 04 音乐唱片室 · 真封面黑胶唱机 & 实体封套扇形轮播栈
 
-Web 媒体文件保存在独立 IndexedDB object store；Mobile 通过 `expo-image-picker` 选择图片、`expo-file-system` 写入应用文档目录，数据库只保存相对路径与 SHA-256。两端与共享仓储/用例一起通过契约测试；Web 端另做了真实浏览器点击验证。真机运行与新增插件后的 Development Build 仍未做，详见 [VS-01 证据](./docs/test-evidence/vs-01/2026-12-10-cinema-vertical-slice.md)。
+左侧为支持落下唱针与真实专辑封面盘心同步旋转的模拟黑胶唱机，右侧为 3 碟实体封套扇形轮播栈（切盘即同步上唱盘试播），下方 64+ 经典黑胶保持 100% 无遮挡 1:1 专辑封面与露边黑胶盘，支持人生歌单装订与复古锯齿现场票根。
 
-## Step 3：`.lifemuseum` 加密备份与原子恢复
+<div align="center">
+  <img src="./docs/screenshots/09-music-turntable-crate.jpg" alt="04 午夜黑胶唱片室" width="92%" />
+</div>
 
-Web 和 Mobile 的“备份与恢复”页都会导出一个版本化 `.lifemuseum` 容器：Argon2id 从用户口令派生密钥，每个内部帧使用独立的随机 nonce 做 AES-256-GCM 加密，容器包含 manifest、数据库逻辑快照、媒体帧和完整性标记。口令只存在于内存，不保存、不上传、没有找回后门。
+---
 
-恢复时先校验 AEAD、manifest、哈希、条目数量和大小上限，再检查当前库完整性；媒体文件带补偿写入，数据库快照在单个事务内替换，恢复后再次做完整性检查。错误口令、被篡改文件和结构非法容器都会 generic-fail，不向当前数据库写入任何数据。
+### 5. 03 深夜书房 · 05 街机卡带室 · 11 美食风味手帐 · 07·08·15 生命之光
 
-Web 通过系统下载导出、通过本地文件选择导入；Mobile 通过 `expo-sharing` 导出到系统分享目标、通过 `expo-document-picker` 导入。两端共用 `packages/backup` 与 `packages/test-kit` 的备份契约测试。验证结果见 [Step 3 证据](./docs/test-evidence/step3/2026-12-10-encrypted-backup.md)。
+每一座专馆均采用无遮挡实景封面画廊 + 单行横向分类滚动条 + 虚化实景封面沉浸档案弹窗：
 
-## Step 5：旅游馆 3D/2D 地图 Spike
+| 03 深夜书房（64+ 精装书封与金句墙） | 05 街机与卡带室（48+ 官方封面与白金奖杯） |
+| :---: | :---: |
+| ![03 深夜书房](./docs/screenshots/10-novel-gallery.jpg) | ![05 街机卡带室](./docs/screenshots/11-gaming-gallery.jpg) |
 
-旅游馆以 `GeoUnit → UserGeoRelation → 区域地图标记 → 本地保存` 为第一段闭环。“去过、居住过、想去、下一站、不感兴趣”是彼此独立的关系；同一地点可以同时去过和居住过，而“下一站”在整座博物馆里唯一。Web 和 Mobile 都能搜索本地地理目录、点亮关系并从本地列表移除；关系存储契约在 SQLite 与 PGlite 两端共享测试。
+| 11 美食风味手帐（48+ 实景风味与互动食谱） | 07·08·15 生命之光（75 项运动/才艺/学习实景卡片） |
+| :---: | :---: |
+| ![11 美食风味手帐](./docs/screenshots/12-food-gallery.jpg) | ![07 生命之光卡片](./docs/screenshots/14-lifelight-cards.jpg) |
 
-合规边界写死为适配器：世界 3D 地球暂缓，未完成合法供应商、审图号和版图表达核验前不绘制边界；区域地图默认使用腾讯位置服务 GL JS 代理模式，SDK URL 不带 `key`，前端不保存任何密钥，坐标使用 GCJ-02。`TravelEvent → PlaceVisit → Memory → Media`、海外瓦片、自动定位、路线规划和真机地图验证均未纳入本轮。详见 [Spike 决策](./docs/spikes/travel-globe-v0.md) 与 [Step 5 证据](./docs/test-evidence/step5/2026-12-10-travel-map-spike.md)。
+---
 
-## Step 6：旅行记录闭环与本机体验
+### 6. 生命之光星图、21 人生长河时间线 & 全馆 22 展厅实景导览
 
-Web `/travel` 与 Mobile 旅游馆新增旅行标题、起止日期、旅行文字、多地点到访日期与地点记忆、旅行时间线、照片导入及垃圾箱恢复。Web 另支持视频导入（单文件上限 40 MB）；Mobile 本轮仍只支持照片。媒体只写本地存储，不上传；重复媒体在同次旅行内不会重复绑定。地点关系和具体旅行独立管理，保存旅行不会覆盖“下一站”或手动到访次数。
+- **生命之光双轴星盘**：外环沉淀历史、内环映照当下活力；暂停或转为过往不会清零历史积累，无等级无攀比。
+- **21 人生长河时间线**：跨全馆自动汇流，每一条影视、小说、音乐、游戏、美食、旅途与生命之光记忆均以**真实封面缩略图**呈现，并配有 12 月份光阴热力带。
+- **全馆实景导览抽屉 & `⌘K` 全局检索**：一键打开带 19 组实景摄影底图的 22 座展厅索引，或按 `Ctrl+K / ⌘K` 全馆瞬时检索。
 
-数据库新增不可变的 `0002_travel` 迁移（schema version 2），增加 `travel_event` 与 `place_visit`；每次旅行和每个到访地点各有独立的 Memory。旅行、到访及 Memory 在一个事务中保存，非法日期或未知地点会整体回滚。垃圾箱同步隐藏关联 Memory，恢复保留原始 ID、日期与媒体绑定。
+| 生命之光三域星空天穹 | 21 人生长河时间线（全馆封面入河） | 全部 22 座展厅实景摄影导览抽屉 |
+| :---: | :---: | :---: |
+| ![生命之光星图](./docs/screenshots/13-lifelight-starmap.jpg) | ![21 人生长河时间线](./docs/screenshots/15-timeline-river.jpg) | ![22 展厅实景导览](./docs/screenshots/16-all-22-halls-atlas.jpg) |
 
-加密备份包含旅行、到访、文字、媒体及垃圾箱状态。旧 schema-1 备份可恢复到当前 schema-2；恢复保留目标数据库自己的迁移校验记录，避免跨方言恢复或升级后重开失败。恢复仍是替换本地库，必须先确认，重要数据请先导出备份。Mobile 媒体哈希已改为实际文件字节的 SHA-256，而不是 base64 字符串哈希；原生文件流程仍需真机 Gate。
+---
 
-本机体验：在仓库中用 Node 24.21.0 / pnpm 10.17.1 运行 `pnpm --filter @lifemuseum/web dev --hostname localhost`，打开 `http://localhost:3000/`；首次先建馆，再进入旅游馆点击“记录一次旅行”。浏览器数据按来源隔离，请固定使用 `localhost`，不要混用 `127.0.0.1` 或不同端口。此入口仅用于本机测试，不是公网发布；地图加载失败不妨碍本地旅行记录。
+### 7. 📱 移动端响应式实机演示（`390×844`）
 
-## 空间式个人展馆首页
+全面通过移动端零横向溢出（`0px overflow`）与零按钮遮挡实机测试，底部配备毛玻璃原生风格 Dock 与滑动手势友好布局：
 
-正式首页就是 3D 展馆，旧图文首页已移除；`/exhibition` 会重定向到 `/`。首次打开在空展厅中完成建馆，之后进入大厅。
+| 01「我」主页 | 02 影视海报墙 | 06 旅游探索带 | 04 黑胶封套栈 |
+| :---: | :---: | :---: | :---: |
+| ![移动端 我](./docs/screenshots/17-mobile-self.jpg) | ![移动端 影视](./docs/screenshots/18-mobile-cinema.jpg) | ![移动端 旅游](./docs/screenshots/19-mobile-travel.jpg) | ![移动端 音乐](./docs/screenshots/20-mobile-music.jpg) |
 
-- 本地程序化构建展馆大厅、电影院座椅与银幕、旅行球仪和飞机、书架/唱片展台；Three.js 按需加载，镜头由 GSAP 驱动进出，支持暂停动态、减少动态、键盘导航和 WebGL 失败后的内容入口。
-- 美术使用 IBL 环境光照、金属与抛光地面材质、射灯与墙沿灯带、UnrealBloom 后期；移动端降低像素比并关闭 MSAA。当前没有外部模型或贴图资源。
-- 读取当前同来源的本地影视、旅行、到访关系与附件。场景中的地点展台为策展排列，不是地理坐标；球仪没有大陆纹理、边界或地理点位，不冒充已完成的真实全球地图。
-- 现阶段只有影视/旅游可以进入内容；22 馆目录其余项明确禁用，静态展品不代表业务功能已开放。Mobile 原生空间版尚未实现，手机浏览器响应式不等于原生或性能 Gate 通过。
-- 展厅内部页面（`/cinema`、`/travel`、`/backup`）已改用与大厅同一套材质语言：深色石面、青铜细线、暖色主按钮、无卡片堆叠；三页共用 `hall-shell` 与 `museum.css`，Mobile 通过 `hall-theme.ts` 使用同一组场景色。
-- 可用环境变量 `LIFEMUSEUM_EXHIBITION_PREVIEW=1` 启动独立 `.next-exhibition-preview` 开发缓存，不清理既有生产缓存。该变量不是云发布配置，不改变浏览器数据来源。
+---
 
-## 安全边界
+## 🗺️ 22 / 22 一级展厅全景一览
 
-不在 `.env` 或源代码中保存 SQLCipher key。Mobile 真机验证需使用 Keychain/Keystore 生成并保管随机 key。Web 浏览器 LocalStore 安全性不等同原生设备。Phase 0 禁用云同步、社交和 AI。
+| 编号 | 展厅名称 | Web 路由 | 核心能力与内置馆藏 |
+| :---: | :--- | :---: | :--- |
+| **00** | 3D 空间展馆大厅 | `/` | Three.js 程序化个人美术馆、GSAP 镜头漫游、展区实时数据映射、开馆仪式 |
+| **01** | 我 · 个人主页 | `/self` | 作品集头图、悬停实景预览索引、16 轴雷达、年度策展海报 PNG 导出、人生大事记 |
+| **02** | 影视博物馆 | `/cinema` | 六大板块、228 部内置实景海报库、5 片胶片放映台、1–10 评分、票根时间线、自动换海报 |
+| **03** | 深夜书房 | `/novel` | 64+ 经典书单、胡桃木实体书脊书架 / 封面墙双视图、折角金句摘录墙 |
+| **04** | 午夜黑胶唱片室 | `/music` | 真封面黑胶唱机、3 碟扇形轮播栈、64+ 经典黑胶、人生歌单、演出票根 |
+| **05** | 街机与卡带收藏室 | `/gaming` | 48+ 官方封面库、全平台主机陈列柜、游玩时长统计、白金与成就里程碑 |
+| **06** | 3D 地球仪旅游馆 | `/travel` | 3D 发光地球仪、照片投影、34 国横向带、85+ 城市明信片、350+ 景点打卡、旅行航线 |
+| **07·08·15** | 生命之光（运动/才艺/学习） | `/lifelight` | 互动三域星空天穹、75 项实景摄影爱好卡、历史沉淀×当下活力双轴光环、参与手记 |
+| **09·10** | 光影画廊（艺术/摄影） | `/studio` | 摄影暗房与画框装裱、系列策展、SHA-256 零冗余原片复用、3D 大厅实时上墙 |
+| **11** | 美食风味手帐 | `/food` | 48+ 环球与地方风味、城市寻味坐标、支持步骤勾选的私房食谱烹饪模式 |
+| **12·13·14** | 器物美学馆（穿搭/收藏/科技） | `/objects` | 器物标本陈列、品牌年份与流转履历追踪、个人实拍相册 |
+| **16** | 职业编年馆 | `/work` | 职业工牌标本、阶段与组织编年、代表性交付成果 |
+| **17** | 现场票根馆 | `/events` | 演唱会、LiveHouse、展览与赛事复古打孔票根收藏册 |
+| **18** | 宠物陪伴馆 | `/pets` | 毛孩子伙伴勋章肖像、成长阶段与温暖回忆节点 |
+| **19** | 同行者人物志 | `/social` | 私密关系星轨、圈层归属与共同记忆档案 |
+| **20** | 日常栖居馆 | `/life` | 烟火日常拍立得墙、空间坐标与季节氛围记录 |
+| **21** | 人生经历馆 & 人生长河 | `/experience` `/timeline` | 跨馆“第一次”与人生转折碑林 + 12 月热力带 & 全馆封面时间线 |
+| **22** | 星愿灯塔 | `/wishes` | 跨馆愿望自动投影（想看/想去/想读/想玩/想吃）与圆梦里程碑 |
+| **VAULT** | 加密档案金库 | `/backup` | `.lifemuseum` V1 加密归档（Argon2id + AES-256-GCM）、校验与原子恢复 |
+
+> 更详尽的展厅功能与交互说明请参阅 [**22 展厅完整导览手册 (`docs/HALLS_GUIDE.md`)**](./docs/HALLS_GUIDE.md)。
+
+---
+
+## 🏗️ 技术架构与 Monorepo 结构
+
+```mermaid
+flowchart TB
+  subgraph Clients["多端应用层 (apps/)"]
+    WEB["apps/web\nNext.js 16 + React 19 + Three.js + GSAP"]
+    MOB["apps/mobile\nExpo SDK 57 + React Native 0.86"]
+    API["apps/api\nFastify 5 最小模块化骨架"]
+  end
+
+  subgraph Core["共享业务内核 (packages/)"]
+    DOM["@lifemuseum/domain\n纯领域实体与规则"]
+    APP["@lifemuseum/application\n全馆用例编排与跨馆投影"]
+    REG["@lifemuseum/hall-registry\n22 座一级展厅注册表"]
+    TOK["@lifemuseum/design-tokens\nDTCG 视觉 Token 源"]
+  end
+
+  subgraph Storage["本地持久化与加密金库"]
+    CTR["@lifemuseum/contracts\nRepository & Store 端口"]
+    LOC["@lifemuseum/local-store\nSqlLocalStore & 迁移器"]
+    SCH["@lifemuseum/db-schema\nSQLite / Postgres 双端 Schema"]
+    BAK["@lifemuseum/backup\n.lifemuseum V1 (Argon2id + AES-256-GCM)"]
+  end
+
+  WEB --> APP & REG & TOK & BAK
+  MOB --> APP & REG & TOK & BAK
+  APP --> DOM & CTR
+  LOC --> CTR & SCH
+  WEB --> LOC
+  MOB --> LOC
+```
+
+| 目录 | 职责说明 |
+| :--- | :--- |
+| `apps/web` | Next.js 16（Turbopack）Web 端：3D 展馆、3D 地球仪、22 座展厅页面、652 份本地实景封面（`public/covers/`）、PGlite + IndexedDB 持久化与 `/api/cover-search` 代理 |
+| `apps/mobile` | Expo SDK 57 / React Native 0.86 移动端：支持 `expo-sqlite`（SQLCipher 插件）、`expo-image-picker`、`expo-sharing` 及 22 馆路由同步 |
+| `apps/api` | Fastify 5 最小模块化单体骨架（本地离线记录不依赖服务端） |
+| `packages/domain` | 纯 TypeScript 领域模型、双轴生命之光算法、关系状态机与校验规则 |
+| `packages/application` | 全馆 CRUD 用例、跨馆愿望/经历/时间线聚合投影、媒体导入与去重 |
+| `packages/local-store` | 双端统一的 `SqlLocalStore`、UUIDv7 生成器、数据库迁移器与仓储实现 |
+| `packages/db-schema` | 不可变 SQLite / PostgreSQL 双端 Schema 与 SHA-256 校验脚本 |
+| `packages/backup` | `.lifemuseum` V1 加密容器：Argon2id 密钥派生、逐帧独立随机 nonce AES-256-GCM 加密与事务级原子恢复 |
+| `packages/hall-registry` | 冻结的 22 座一级展厅注册表 |
+| `packages/design-tokens` | DTCG Token 源，构建 Web CSS 与 Mobile 语义化主题色 |
+| `packages/test-kit` | 双端共享的 SQLite（`node:sqlite`）与 PGlite 契约测试套件 |
+
+> 深入的存储双端架构、安全边界与加密容器协议请参阅 [**系统架构与安全白皮书 (`docs/ARCHITECTURE.md`)**](./docs/ARCHITECTURE.md)。
+
+---
+
+## 🚀 快速开始
+
+### 环境要求
+
+- **Node.js**：`24.21.0` LTS（见 `.node-version`）
+- **pnpm**：`10.17.1`（见 `packageManager`）
+
+### 本地安装与启动
+
+```bash
+# 1. 克隆仓库
+git clone https://github.com/yanying77/LifeMuseum.git
+cd LifeMuseum
+
+# 2. 安装精确锁定依赖
+pnpm install --frozen-lockfile
+
+# 3. 启动 Web 端（推荐固定访问 http://localhost:3000 以保持 IndexedDB 同源一致）
+pnpm dev:web
+```
+
+打开浏览器访问 **http://localhost:3000**，完成 3 秒离线开馆命名，即可步入属于你的 3D 人生博物馆。
+
+### 其他常用命令
+
+```bash
+# 启动移动端 Expo Development Server
+pnpm dev:mobile
+
+# 启动 Fastify API 骨架
+pnpm dev:api
+
+# 执行与 GitHub Actions CI 完全一致的全仓验证（结构检查 + ESLint + 全量 TypeScript + 全量单测与契约测试 + 全量构建 + 原生配置核验）
+pnpm verify
+```
+
+---
+
+## 🔐 隐私、安全与诚实边界声明
+
+1. **离线本地优先**：无账号、无云同步、无遥测埋点。浏览器端数据按访问源（Origin）隔离，请固定使用 `http://localhost:3000` 并定期在 `/backup` 导出 `.lifemuseum` 加密金库备份。
+2. **零后门加密金库**：`.lifemuseum` 备份口令仅留存于内存，不保存、不上传、无找回后门；恢复前自动进行 AEAD 认证、manifest 与哈希完整性校验，篡改或错误口令将原子拒绝、不污染当前库。
+3. **移动端原生真机边界**：`apps/mobile` 已配置 `expo-sqlite (useSQLCipher: true)`、`expo-image-picker`、`expo-sharing` 与 `eas.json`，并通过 `pnpm check:native` 与 SQLite 契约测试；完整 SQLCipher 真机二进制验证仍需通过 EAS 或本地原生环境打包真机实测（见 [Development Build 证据](./docs/test-evidence/development-build/README.md)）。
+4. **互动动效署名**：部分微交互物理动效模块（`CuratorProjectIndex`、`CinemaThumbnailRail`、`VinylSleeveStack`、`glare-hover`）改编自 [Subframe Motion Library](https://www.subframe.com/motion)（MIT License），完整保留上游许可声明。
+
+---
+
+## 📚 项目文档导航
+
+- 🏛️ [**22 座展厅功能与交互导览 (`docs/HALLS_GUIDE.md`)**](./docs/HALLS_GUIDE.md)
+- 🏗️ [**本地优先架构与加密协议说明 (`docs/ARCHITECTURE.md`)**](./docs/ARCHITECTURE.md)
+- 📝 [**版本演进与 UI 重构里程碑 (`docs/CHANGELOG.md`)**](./docs/CHANGELOG.md)
+- 🎨 [**编辑式个人博物馆设计哲学 (`docs/design-review/编辑式个人博物馆_设计哲学.md`)**](./docs/design-review/编辑式个人博物馆_设计哲学.md)
+- 📱 [**移动端真机连接与诊断指南 (`docs/device-setup.md`)**](./docs/device-setup.md)
+- 🧪 [**工程验证与测试证据归档 (`docs/test-evidence/`)**](./docs/test-evidence/development-build/README.md)

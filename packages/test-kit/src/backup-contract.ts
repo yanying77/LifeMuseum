@@ -18,7 +18,18 @@ import type { MediaFilePort } from '@lifemuseum/contracts';
 import { createUuidV7 } from '@lifemuseum/local-store';
 import { createCinemaPorts } from './cinema-contract';
 import { createTravelPorts } from './geo-contract';
-import { persistGeoFixtures, recordTravel, importTravelMedia, listTravelTimeline, setTravelTrashed } from '@lifemuseum/application';
+import { createLifeLightPorts } from './lifelight-contract';
+import {
+  persistGeoFixtures,
+  recordTravel,
+  importTravelMedia,
+  listTravelTimeline,
+  setTravelTrashed,
+  seedLifeLightCatalog,
+  recordActivity,
+  importActivityMedia,
+  listLifeLightBoard,
+} from '@lifemuseum/application';
 import { GEO_FIXTURE } from '@lifemuseum/geo-fixture';
 import type { StoreHandle } from './contract';
 import { nodeRandomFill } from './node-sqlite-driver';
@@ -227,11 +238,32 @@ export function runBackupContract(options: BackupContractOptions): void {
       assert.equal(duplicate.reused, true);
       assert.equal((await listTravelTimeline(ports, seeded.museum.id)).find((entry) => entry.event.id === first.id)?.media.length, 1);
       await setTravelTrashed(ports, { museumId: seeded.museum.id, eventId: second.id, trashed: true });
+      const lifelight = createLifeLightPorts(source, () => 1_800_005_000_000);
+      await seedLifeLightCatalog(lifelight);
+      const activityRun = await recordActivity(lifelight, {
+        museumId: seeded.museum.id,
+        activityId: 'act:sports:running',
+        occurredAt: 1_800_004_000_000,
+        timezoneId: 'Asia/Shanghai',
+        note: '备份测试跑步记录',
+        metrics: { kind: 'practice', durationMinutes: 30 },
+      });
+      await importActivityMedia(lifelight, {
+        museumId: seeded.museum.id,
+        recordId: activityRun.record.id,
+        source: { bytes: new Uint8Array([5, 6, 7, 8]), mimeType: 'image/png', kind: 'image' },
+        files: sourceMedia.files,
+      });
       const archive = await createBackupServiceFor(source, sourceMedia).exportBackup(PASSPHRASE);
       await createBackupServiceFor(target, targetMedia).restoreBackup(archive.bytes, PASSPHRASE);
       const restored = createTravelPorts(target);
+      const restoredLifeLight = createLifeLightPorts(target, () => 1_800_005_000_000);
       assert.deepEqual(await listTravelTimeline(restored, seeded.museum.id), await listTravelTimeline(ports, seeded.museum.id));
       assert.deepEqual(await listTravelTimeline(restored, seeded.museum.id, true), await listTravelTimeline(ports, seeded.museum.id, true));
+      assert.deepEqual(
+        await listLifeLightBoard(restoredLifeLight, seeded.museum.id, { hallCode: 'sports', now: 1_800_005_000_000 }),
+        await listLifeLightBoard(lifelight, seeded.museum.id, { hallCode: 'sports', now: 1_800_005_000_000 }),
+      );
       assert.deepEqual(sourceMedia.committed, targetMedia.committed);
       await target.store.close(); reopened = await target.reopen();
       assert.equal((await listTravelTimeline(createTravelPorts(reopened), seeded.museum.id))[0]?.event.id, first.id);

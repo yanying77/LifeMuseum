@@ -1,5 +1,20 @@
 export * from './cinema';
+export * from './events';
+export * from './experience';
+export * from './food';
+export * from './gaming';
 export * from './geo';
+export * from './life';
+export * from './lifelight';
+export * from './music';
+export * from './novel';
+export * from './objects';
+export * from './pets';
+export * from './self';
+export * from './social';
+export * from './studio';
+export * from './wishes';
+export * from './work';
 export * from './travel';
 
 export type Visibility = 'private' | 'link_only' | 'discoverable';

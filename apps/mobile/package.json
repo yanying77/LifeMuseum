@@ -7,9 +7,9 @@
     "start": "expo start --dev-client",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "build": "expo export --platform android",
+    "build": "expo export --platform android --max-workers 1",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "tsx --test src/*.test.ts src/storage/*.test.ts"
+    "test": "tsx --test --test-concurrency=1 src/*.test.ts src/storage/*.test.ts"
   },
   "dependencies": {
     "@lifemuseum/application": "workspace:*",

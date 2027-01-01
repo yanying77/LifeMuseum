@@ -30,7 +30,13 @@ test('trip count does not invent a manual visited count and source arrays stay u
   assert.equal(result[0]?.visits,0);
   assert.equal(JSON.stringify(trips),before);
 });
-test('scene labels describe a cinema and travel exhibit rather than engineering internals',()=>{
+test('scene labels describe a cinema, novel, music, gaming, travel, food, lifelight and studio exhibit rather than engineering internals',()=>{
   assert.equal(ROOM_LABELS.cinema,'放映厅');
+  assert.equal(ROOM_LABELS.novel,'小说书房');
+  assert.equal(ROOM_LABELS.music,'音乐唱片室');
+  assert.equal(ROOM_LABELS.gaming,'街机卡带室');
   assert.equal(ROOM_LABELS.travel,'旅行展台');
+  assert.equal(ROOM_LABELS.food,'风味手帐台');
+  assert.equal(ROOM_LABELS.lifelight,'生命之光');
+  assert.equal(ROOM_LABELS.studio,'光影画廊');
 });

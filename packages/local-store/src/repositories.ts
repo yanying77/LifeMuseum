@@ -4,6 +4,7 @@ import type {
   HallEntrance,
   HallRepository,
   HallSeed,
+  LifeLightRepositories,
   LocalProfileRepository,
   MediaAssetPort,
   MuseumRepository,
@@ -13,6 +14,7 @@ import type { SqlLocalStore } from './store';
 import type { RepositoryContext } from './repository-context';
 import { type CinemaRepositories, createCinemaRepositories } from './cinema';
 import { createGeoRepositories } from './geo';
+import { createLifeLightRepositories } from './lifelight';
 import { createTravelRecordRepository } from './travel';
 import type { TravelRecordRepository } from '@lifemuseum/contracts';
 import { createMediaAssetPort } from './media-assets';
@@ -178,6 +180,7 @@ export interface Repositories {
   readonly halls: HallRepository;
   readonly cinema: CinemaRepositories;
   readonly geo: GeoRepositories;
+  readonly lifelight: LifeLightRepositories;
   readonly travelRecords: TravelRecordRepository;
   readonly mediaAssets: MediaAssetPort;
 }
@@ -195,6 +198,7 @@ export function createRepositories(store: SqlLocalStore): Repositories {
     halls: createHallRepository(context),
     cinema: createCinemaRepositories(context),
     geo: createGeoRepositories(context),
+    lifelight: createLifeLightRepositories(context),
     travelRecords: createTravelRecordRepository(context),
     mediaAssets: createMediaAssetPort(context),
   };

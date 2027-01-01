@@ -64,6 +64,7 @@ export interface Memory {
   readonly timezoneId: string | null;
   readonly precision: 'exact' | 'day' | 'month' | 'year' | 'unknown';
   readonly visibility: 'private' | 'link_only' | 'discoverable';
+  readonly extension?: Record<string, unknown> | null;
 }
 
 export function createUserWork(input: {

@@ -118,7 +118,12 @@ export interface UserWorkRelationRepository {
 
 export interface MemoryRepository {
   save(memory: import('@lifemuseum/domain').Memory, tx: TransactionContext): Promise<void>;
-  findById(id: string): Promise<import('@lifemuseum/domain').Memory | null>;
+  findById(id: string, includeTrashed?: boolean): Promise<import('@lifemuseum/domain').Memory | null>;
+  listForMuseum(
+    museumId: string,
+    options?: { readonly hallCode?: string; readonly trashed?: boolean },
+  ): Promise<readonly import('@lifemuseum/domain').Memory[]>;
+  setTrashed(id: string, trashed: boolean, tx: TransactionContext): Promise<void>;
 }
 
 export interface ViewingEventRepository {
@@ -185,6 +190,34 @@ export interface TravelRecordRepository {
 export interface GeoRepositories {
   readonly units: GeoUnitRepository;
   readonly relations: GeoRelationRepository;
+}
+
+export interface ActivityRepository {
+  upsertSystem(activity: import('@lifemuseum/domain').Activity, tx: TransactionContext): Promise<string>;
+  createUser(activity: import('@lifemuseum/domain').Activity, tx: TransactionContext): Promise<string>;
+  findById(id: string): Promise<import('@lifemuseum/domain').Activity | null>;
+  listAll(hallCode?: import('@lifemuseum/domain').LifeLightHallCode): Promise<readonly import('@lifemuseum/domain').Activity[]>;
+}
+
+export interface UserActivityRelationRepository {
+  findById(id: string): Promise<import('@lifemuseum/domain').UserActivityRelation | null>;
+  findByActivity(museumId: string, activityId: string): Promise<import('@lifemuseum/domain').UserActivityRelation | null>;
+  save(relation: import('@lifemuseum/domain').UserActivityRelation, tx: TransactionContext): Promise<void>;
+  listForMuseum(museumId: string): Promise<readonly import('@lifemuseum/domain').UserActivityRelation[]>;
+}
+
+export interface ActivityRecordRepository {
+  save(record: import('@lifemuseum/domain').ActivityRecord, tx: TransactionContext): Promise<void>;
+  findById(id: string, includeTrashed?: boolean): Promise<import('@lifemuseum/domain').ActivityRecord | null>;
+  listByRelation(relationId: string, trashed?: boolean): Promise<readonly import('@lifemuseum/domain').ActivityRecord[]>;
+  listForMuseum(museumId: string, trashed?: boolean): Promise<readonly import('@lifemuseum/domain').ActivityRecord[]>;
+  setTrashed(id: string, trashed: boolean, tx: TransactionContext): Promise<void>;
+}
+
+export interface LifeLightRepositories {
+  readonly activities: ActivityRepository;
+  readonly relations: UserActivityRelationRepository;
+  readonly records: ActivityRecordRepository;
 }
 
 /**

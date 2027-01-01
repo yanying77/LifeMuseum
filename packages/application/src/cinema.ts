@@ -46,7 +46,13 @@ export async function persistCatalogResult(
 
 export async function createUserCinemaWork(
   ports: CinemaPorts,
-  input: { title: string; workType: WorkType; ownerProfileId: string; releaseYear?: number | null },
+  input: {
+    title: string;
+    workType: WorkType;
+    ownerProfileId: string;
+    originalTitle?: string | null;
+    releaseYear?: number | null;
+  },
 ): Promise<CatalogWork> {
   const id = ports.newId();
   const work = createUserWork({
@@ -54,6 +60,7 @@ export async function createUserCinemaWork(
     title: input.title,
     workType: input.workType,
     ownerProfileId: input.ownerProfileId,
+    originalTitle: input.originalTitle ?? null,
     releaseYear: input.releaseYear ?? null,
   });
   await ports.store.transaction(async (tx) => {
@@ -89,6 +96,25 @@ export async function setWorkRelation(
     });
     await ports.relations.save(relation, tx);
     return relation;
+  });
+}
+
+/** Saves an explicit personal rating (1–10) or clears it without changing relation state. */
+export async function setWorkRating(
+  ports: CinemaPorts,
+  input: { museumId: string; catalogWorkId: string; rating: number | null },
+): Promise<UserWorkRelation> {
+  if (input.rating !== null && (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 10)) {
+    throw new RangeError('Personal rating must be an integer between 1 and 10');
+  }
+  return ports.store.transaction(async (tx) => {
+    const existing = await ports.relations.findByWork(input.museumId, input.catalogWorkId);
+    if (!existing) {
+      throw new Error('Select a viewing state before setting a personal rating');
+    }
+    const updated: UserWorkRelation = { ...existing, personalRating: input.rating };
+    await ports.relations.save(updated, tx);
+    return updated;
   });
 }
 
@@ -209,6 +235,42 @@ export async function importViewingMedia<Source>(
   return { assetId: asset.id, reused, bindingId };
 }
 
+/** Attaches a user-uploaded custom poster image to a work (stored locally & backed up cleanly). */
+export async function importWorkCover<Source>(
+  ports: CinemaPorts,
+  input: {
+    museumId: string;
+    catalogWorkId: string;
+    source: Source;
+    files: MediaFilePort<Source>;
+  },
+): Promise<{ assetId: string; reused: boolean; bindingId: string }> {
+  const work = await ports.catalogWorks.findById(input.catalogWorkId);
+  if (!work) throw new Error('作品不存在，无法设置封面');
+  const { asset, reused } = await importMedia(
+    input.museumId,
+    input.source,
+    input.files,
+    ports.mediaAssets,
+  );
+  const bindingId = ports.newId();
+  await ports.store.transaction(async (tx) => {
+    const current = await ports.mediaBindings.listForEntity('catalog_work', input.catalogWorkId);
+    const existing = current.find((binding) => binding.assetId === asset.id && binding.role === 'cover');
+    if (existing) return;
+    await ports.mediaBindings.attach({
+      id: bindingId,
+      museumId: input.museumId,
+      assetId: asset.id,
+      entityType: 'catalog_work',
+      entityId: input.catalogWorkId,
+      role: 'cover',
+      sortOrder: current.length,
+    }, tx);
+  });
+  return { assetId: asset.id, reused, bindingId };
+}
+
 export interface TimelineEntry {
   readonly eventId: string;
   readonly memoryId: string | null;
@@ -216,6 +278,9 @@ export interface TimelineEntry {
   readonly workId: string;
   readonly workTitle: string;
   readonly relationState: WorkRelationState;
+  readonly personalRating: number | null;
+  readonly progressKind: ProgressKind;
+  readonly venue: string | null;
   readonly reviewText: string | null;
   readonly spoilerLevel: SpoilerLevel;
   readonly media: readonly { assetId: string; role: MediaRole; caption: string | null }[];
@@ -239,6 +304,9 @@ export async function listCinemaTimeline(ports: CinemaPorts, museumId: string): 
       workId: relation.work.id,
       workTitle: relation.work.title,
       relationState: states.get(relation.work.id) ?? relation.relation.relationState,
+      personalRating: relation.relation.personalRating,
+      progressKind: event.progressKind,
+      venue: event.venue,
       reviewText: event.reviewText,
       spoilerLevel: event.spoilerLevel,
       media: bindings.map((binding) => ({ assetId: binding.assetId, role: binding.role, caption: binding.caption })),

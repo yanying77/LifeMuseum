@@ -54,6 +54,7 @@ interface MemoryRow {
   timezone_id: string | null;
   precision: string;
   visibility: string;
+  extension_json: string | null;
 }
 
 interface ViewingRow {
@@ -104,8 +105,23 @@ function toRelation(row: RelationRow): UserWorkRelation {
   };
 }
 
+function parseExtensionJson(raw: string | null): Record<string, unknown> | null {
+  if (!raw || raw === '{}') return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const entries = Object.keys(parsed as Record<string, unknown>);
+      return entries.length > 0 ? (parsed as Record<string, unknown>) : null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function toMemory(row: MemoryRow): Memory {
-  return {
+  const extension = parseExtensionJson(row.extension_json);
+  const base: Memory = {
     id: row.id,
     museumId: row.museum_id,
     hallCode: row.hall_code ?? 'life',
@@ -117,6 +133,7 @@ function toMemory(row: MemoryRow): Memory {
     precision: row.precision as Memory['precision'],
     visibility: row.visibility as Memory['visibility'],
   };
+  return extension ? { ...base, extension } : base;
 }
 
 function toViewing(row: ViewingRow): ViewingEvent {
@@ -137,7 +154,7 @@ function toViewing(row: ViewingRow): ViewingEvent {
 
 const CATALOG_COLUMNS = `id, work_type, title, original_title, release_year, provider_namespace, provider_external_id, source_type, owner_profile_id`;
 const RELATION_COLUMNS = `id, museum_id, catalog_work_id, relation_state, personal_rating, personal_note, first_date, last_date, visibility`;
-const MEMORY_COLUMNS = `id, museum_id, hall_code, title, summary, occurred_at_start, occurred_at_end, timezone_id, precision, visibility`;
+const MEMORY_COLUMNS = `id, museum_id, hall_code, title, summary, occurred_at_start, occurred_at_end, timezone_id, precision, visibility, extension_json`;
 const VIEWING_COLUMNS = `id, user_work_relation_id, memory_id, watched_at, timezone_id, progress_kind, progress_value, venue, companion_note, review_text, spoiler_level`;
 
 export function createCatalogWorkRepository(context: RepositoryContext): CatalogWorkRepository {
@@ -288,10 +305,14 @@ export function createMemoryRepository(context: RepositoryContext): MemoryReposi
   return {
     async save(memory) {
       const timestamp = context.now();
+      const extensionJson = memory.extension && Object.keys(memory.extension).length > 0
+        ? JSON.stringify(memory.extension)
+        : '{}';
       await context.db.run(
-        `INSERT INTO memory (id, museum_id, hall_code, title, summary, occurred_at_start, occurred_at_end, timezone_id, precision, visibility, row_version, origin_device_id, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+        `INSERT INTO memory (id, museum_id, hall_code, title, summary, occurred_at_start, occurred_at_end, timezone_id, precision, visibility, extension_json, row_version, origin_device_id, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
+           hall_code = excluded.hall_code,
            title = excluded.title,
            summary = excluded.summary,
            occurred_at_start = excluded.occurred_at_start,
@@ -299,21 +320,47 @@ export function createMemoryRepository(context: RepositoryContext): MemoryReposi
            timezone_id = excluded.timezone_id,
            precision = excluded.precision,
            visibility = excluded.visibility,
+           extension_json = excluded.extension_json,
+           lifecycle_state = 'active',
            row_version = memory.row_version + 1,
            updated_at = excluded.updated_at,
            deleted_at = NULL`,
         [
           memory.id, memory.museumId, memory.hallCode, memory.title, memory.summary,
           memory.occurredAtStart, memory.occurredAtEnd, memory.timezoneId, memory.precision,
-          memory.visibility, context.deviceId, timestamp, timestamp,
+          memory.visibility, extensionJson, context.deviceId, timestamp, timestamp,
         ],
       );
     },
-    async findById(id) {
+    async findById(id, includeTrashed = false) {
       const row = await context.db.first<MemoryRow>(
-        `SELECT ${MEMORY_COLUMNS} FROM memory WHERE id = ? AND deleted_at IS NULL`, [id],
+        `SELECT ${MEMORY_COLUMNS} FROM memory WHERE id = ?${includeTrashed ? '' : ' AND deleted_at IS NULL'}`,
+        [id],
       );
       return row ? toMemory(row) : null;
+    },
+    async listForMuseum(museumId, options) {
+      const trashed = options?.trashed === true;
+      const where = [`museum_id = ?`, `deleted_at IS ${trashed ? 'NOT ' : ''}NULL`];
+      const params: (string | number)[] = [museumId];
+      if (options?.hallCode) {
+        where.push('hall_code = ?');
+        params.push(options.hallCode);
+      }
+      const rows = await context.db.all<MemoryRow>(
+        `SELECT ${MEMORY_COLUMNS} FROM memory
+         WHERE ${where.join(' AND ')}
+         ORDER BY COALESCE(occurred_at_start, created_at) DESC, created_at DESC, id DESC`,
+        params,
+      );
+      return rows.map(toMemory);
+    },
+    async setTrashed(id, trashed) {
+      const now = context.now();
+      await context.db.run(
+        `UPDATE memory SET deleted_at = ?, lifecycle_state = ?, updated_at = ?, row_version = row_version + 1 WHERE id = ?`,
+        [trashed ? now : null, trashed ? 'trashed' : 'active', now, id],
+      );
     },
   };
 }
@@ -371,10 +418,28 @@ export function createViewingEventRepository(context: RepositoryContext): Viewin
       return rows.map(toViewing);
     },
     async trash(id) {
-      await context.db.run('UPDATE viewing_event SET deleted_at = ?, row_version = row_version + 1 WHERE id = ?', [context.now(), id]);
+      const now = context.now();
+      await context.db.run(
+        'UPDATE viewing_event SET deleted_at = ?, updated_at = ?, row_version = row_version + 1 WHERE id = ?',
+        [now, now, id],
+      );
+      await context.db.run(
+        `UPDATE memory SET deleted_at = ?, lifecycle_state = 'trashed', updated_at = ?, row_version = row_version + 1
+         WHERE id = (SELECT memory_id FROM viewing_event WHERE id = ?)`,
+        [now, now, id],
+      );
     },
     async restore(id) {
-      await context.db.run('UPDATE viewing_event SET deleted_at = NULL, row_version = row_version + 1 WHERE id = ?', [id]);
+      const now = context.now();
+      await context.db.run(
+        'UPDATE viewing_event SET deleted_at = NULL, updated_at = ?, row_version = row_version + 1 WHERE id = ?',
+        [now, id],
+      );
+      await context.db.run(
+        `UPDATE memory SET deleted_at = NULL, lifecycle_state = 'active', updated_at = ?, row_version = row_version + 1
+         WHERE id = (SELECT memory_id FROM viewing_event WHERE id = ?)`,
+        [now, id],
+      );
     },
     async listTrashed(museumId) {
       const rows = await context.db.all<ViewingRow>(selectByMuseum('deleted_at IS NOT NULL'), [museumId]);

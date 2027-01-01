@@ -2,8 +2,8 @@ import { nativeTokens } from '@lifemuseum/design-tokens/native';
 
 /*
  * The museum interior is one material: dark stone, bronze accents, warm light.
- * Mobile screens follow the 3D hall instead of the light editorial palette, so
- * walking from the hall into a room never changes the lighting.
+ * Mobile screens consume generated semantic scene tokens directly so lighting
+ * and contrast stay unified across platforms without hardcoded hex colors.
  */
 const scene = nativeTokens.light.scene;
 
@@ -15,10 +15,17 @@ export const hallPalette = {
     muted: scene.muted,
     border: scene.border,
     action: scene.screen,
-    'action-text': '#15190f',
+    'action-text': scene['action-text'],
     cinema: scene.bronze,
+    teal: scene.teal,
+    tealBright: scene['teal-bright'],
+    danger: scene.danger,
+    dangerBg: scene['danger-bg'],
+    dangerText: scene['danger-text'],
+    ok: scene.ok,
     focus: scene.screen,
   },
+  radius: nativeTokens.light.radius,
 } as const;
 
 export type HallPalette = typeof hallPalette;

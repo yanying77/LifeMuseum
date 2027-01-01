@@ -1,0 +1,158 @@
+import type { LifeAtmosphere, LifeFacet } from '@lifemuseum/domain';
+
+export interface CuratedLifePrompt {
+  readonly id: string;
+  readonly title: string;
+  readonly facet: LifeFacet;
+  readonly spaceOrPlace: string;
+  readonly atmosphere: LifeAtmosphere;
+  readonly seasonOrTime: string;
+  readonly note: string;
+}
+
+export const LIFE_LIBRARY: readonly CuratedLifePrompt[] = [
+  {
+    id: 'life:south-balcony',
+    title: '朝南阳台的周末绿植与阳光角',
+    facet: 'living_space',
+    spaceOrPlace: '自家阳台',
+    atmosphere: 'sunlit_afternoon',
+    seasonOrTime: '周末午后',
+    note: '给龟背竹和迷迭香浇完水，搬把躺椅晒二十分钟太阳，什么也不想。',
+  },
+  {
+    id: 'life:night-desk',
+    title: '暖光台灯下的深夜书桌秩序',
+    facet: 'living_space',
+    spaceOrPlace: '书房工作台',
+    atmosphere: 'quiet_midnight',
+    seasonOrTime: '晚上十一点',
+    note: '全屋只留一盏 2700K 台灯，桌面收拾得干干净净，思绪格外清澈。',
+  },
+  {
+    id: 'life:kitchen-steam',
+    title: '冬夜小厨房氤氲的热汤蒸汽',
+    facet: 'living_space',
+    spaceOrPlace: '家里厨房',
+    atmosphere: 'rainy_lamp',
+    seasonOrTime: '冬日傍晚',
+    note: '玻璃窗蒙上一层薄雾，砂锅咕嘟咕嘟冒着香气，是一天最踏实的时刻。',
+  },
+  {
+    id: 'life:morning-coffee-ritual',
+    title: '清晨手冲一杯热咖啡的十分钟仪式',
+    facet: 'daily_ritual',
+    spaceOrPlace: '餐边柜咖啡角',
+    atmosphere: 'morning_breeze',
+    seasonOrTime: '每日清晨',
+    note: '听着磨豆声与水流绕圈闷蒸的香气，正式唤醒一天的精神。',
+  },
+  {
+    id: 'life:bedtime-reading',
+    title: '睡前放下手机读二十页纸质书',
+    facet: 'daily_ritual',
+    spaceOrPlace: '床头阅读灯下',
+    atmosphere: 'quiet_midnight',
+    seasonOrTime: '每晚睡前',
+    note: '让眼睛离开发光屏幕，在纸页墨香里安稳入眠。',
+  },
+  {
+    id: 'life:evening-walk',
+    title: '晚饭后不带目的的三公里河畔散步',
+    facet: 'daily_ritual',
+    spaceOrPlace: '社区河滨步道',
+    atmosphere: 'autumn_gold',
+    seasonOrTime: '傍晚七点',
+    note: '吹吹晚风看看遛狗的邻居，把一天的疲惫慢慢走散。',
+  },
+  {
+    id: 'life:seasonal-tidy',
+    title: '换季周末彻底断舍离与房间大扫除',
+    facet: 'daily_ritual',
+    spaceOrPlace: '整间屋子',
+    atmosphere: 'sunlit_afternoon',
+    seasonOrTime: '换季周末',
+    note: '擦亮每一块玻璃、晒透蓬松被子，空间清爽了心情也跟着轻盈起来。',
+  },
+  {
+    id: 'life:minimal-living',
+    title: '只留心爱之物的极简松弛生活观',
+    facet: 'lifestyle',
+    spaceOrPlace: '日常起居',
+    atmosphere: 'morning_breeze',
+    seasonOrTime: '当下阶段',
+    note: '少买凑合的东西，身边每一件器物都真正常用且满心喜欢。',
+  },
+  {
+    id: 'life:solitude-weekend',
+    title: '不设闹钟、完全独处充电的慢周末',
+    facet: 'lifestyle',
+    spaceOrPlace: '家里窝着',
+    atmosphere: 'rainy_lamp',
+    seasonOrTime: '雨天周日',
+    note: '听雨、煮面、看老电影，不回复任何非紧急消息的自由时光。',
+  },
+  {
+    id: 'life:eco-market-bag',
+    title: '自带帆布袋逛早市挑选当季鲜蔬果',
+    facet: 'lifestyle',
+    spaceOrPlace: '老街菜场 / 农夫市集',
+    atmosphere: 'morning_breeze',
+    seasonOrTime: '周六清早',
+    note: '水灵灵的春笋、草莓与鲜花，装着最生动鲜活的人间烟火。',
+  },
+  {
+    id: 'life:corner-cafe',
+    title: '永远留着靠窗老位置的街角独立咖啡店',
+    facet: 'favorite_corner',
+    spaceOrPlace: '常去咖啡馆',
+    atmosphere: 'autumn_gold',
+    seasonOrTime: '工作日下午',
+    note: '店员已经记得我常点的豆子，窗外梧桐叶落了一地金黄。',
+  },
+  {
+    id: 'life:city-park-bench',
+    title: '大树浓荫下能看云发呆的公园长椅',
+    facet: 'favorite_corner',
+    spaceOrPlace: '城市公园',
+    atmosphere: 'sunlit_afternoon',
+    seasonOrTime: '晴朗初夏',
+    note: '风吹过树梢沙沙作响，是水泥森林里免费的心理疗愈室。',
+  },
+  {
+    id: 'life:quiet-library-seat',
+    title: '阳光斜照进高窗的图书馆阅览席',
+    facet: 'favorite_corner',
+    spaceOrPlace: '市立图书馆 / 书店',
+    atmosphere: 'sunlit_afternoon',
+    seasonOrTime: '安静午后',
+    note: '四周只有翻书声与笔尖摩挲声，浮躁感在踏入大门那一刻自然消散。',
+  },
+  {
+    id: 'life:sunset-commute',
+    title: '下班地铁口猝不及防撞见的漫天橘粉晚霞',
+    facet: 'life_moment',
+    spaceOrPlace: '回家路上',
+    atmosphere: 'autumn_gold',
+    seasonOrTime: '黄昏六点半',
+    note: '整条街的行人都默契地停下脚步举起手机，平凡一天突然被温柔犒赏。',
+  },
+  {
+    id: 'life:fresh-bedsheets',
+    title: '晒满一整天太阳气息的松软新床单',
+    facet: 'life_moment',
+    spaceOrPlace: '卧室',
+    atmosphere: 'sunlit_afternoon',
+    seasonOrTime: '晴天夜晚',
+    note: '躺进去那一秒被暖烘烘的阳光味道包裹，微小却确凿的幸福。',
+  },
+  {
+    id: 'life:first-osmanthus',
+    title: '秋风里今年第一缕扑鼻而来的桂花香',
+    facet: 'life_moment',
+    spaceOrPlace: '小区林荫道',
+    atmosphere: 'autumn_gold',
+    seasonOrTime: '十月初秋',
+    note: '还没看见金黄花朵，清甜香气已经先一步宣告秋天到了。',
+  },
+];

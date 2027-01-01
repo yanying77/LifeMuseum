@@ -10,24 +10,57 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { getHall } from '@lifemuseum/hall-registry';
 import { useMuseum } from '../src/museum/museum-provider';
 import { hallPalette } from '../src/museum/hall-theme';
 
-const HALL_ROUTES: Record<string, '/cinema' | '/travel'> = {
-  cinema: '/cinema',
-  travel: '/travel',
-};
+const OPEN_MOBILE_HALLS: readonly {
+  readonly num: string;
+  readonly title: string;
+  readonly sub: string;
+  readonly href:
+    | '/self'
+    | '/cinema'
+    | '/novel'
+    | '/music'
+    | '/gaming'
+    | '/travel'
+    | '/lifelight'
+    | '/studio'
+    | '/food'
+    | '/objects'
+    | '/work'
+    | '/events'
+    | '/pets'
+    | '/social'
+    | '/life'
+    | '/experience'
+    | '/wishes';
+}[] = [
+  { num: '02', title: '影视', sub: '观看与票根', href: '/cinema' },
+  { num: '03', title: '小说', sub: '书房与金句', href: '/novel' },
+  { num: '04', title: '音乐', sub: '黑胶与现场', href: '/music' },
+  { num: '05', title: '游戏', sub: '卡带与白金', href: '/gaming' },
+  { num: '06', title: '旅游', sub: '足迹与坐标', href: '/travel' },
+  { num: '07·08·15', title: '生命之光', sub: '运动 · 才艺 · 学习', href: '/lifelight' },
+  { num: '09·10', title: '光影画廊', sub: '摄影与艺术', href: '/studio' },
+  { num: '11', title: '美食', sub: '风味与食谱', href: '/food' },
+  { num: '12·13·14', title: '器物美学', sub: '穿搭 · 收藏 · 科技', href: '/objects' },
+  { num: '16', title: '工作', sub: '工牌与造物履迹', href: '/work' },
+  { num: '17', title: '现场票根', sub: '演出 · 展览 · 赛事', href: '/events' },
+  { num: '18', title: '宠物', sub: '陪伴与星光纪念', href: '/pets' },
+  { num: '19', title: '社交', sub: '私密同行人物志', href: '/social' },
+  { num: '20', title: '生活', sub: '日常拍立得与空间', href: '/life' },
+  { num: '21', title: '经历', sub: '第一次与转折碑林', href: '/experience' },
+  { num: '22', title: '星愿灯塔', sub: '全馆愿望聚合', href: '/wishes' },
+];
 
 const palette = hallPalette;
 
 export default function Home() {
-  const { status, error, museum, entrances, saving, createMuseum } = useMuseum();
+  const { status, error, museum, saving, createMuseum, renameMuseum } = useMuseum();
   const [name, setName] = useState('');
-
-  const openHalls = entrances
-    .map((entrance) => getHall(entrance.hallCode))
-    .filter((hall) => hall !== undefined);
+  const [editingName, setEditingName] = useState(false);
+  const [renameDraft, setRenameDraft] = useState('');
 
   return (
     <View style={styles.screen}>
@@ -83,24 +116,66 @@ export default function Home() {
 
         {status === 'ready' && museum ? (
           <View style={styles.block}>
-            <Text style={styles.kicker}>{museum.name}</Text>
-            <Text style={styles.title}>展厅</Text>
+            <View style={styles.nameRow}>
+              <Text style={styles.kicker}>{museum.name}</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => { setRenameDraft(museum.name); setEditingName((open) => !open); }}
+              >
+                <Text style={styles.renameToggle}>{editingName ? '取消' : '改名'}</Text>
+              </Pressable>
+            </View>
+            {editingName ? (
+              <View style={styles.renameBox}>
+                <TextInput
+                  value={renameDraft}
+                  onChangeText={setRenameDraft}
+                  maxLength={100}
+                  accessibilityLabel="修改博物馆名字"
+                  style={styles.input}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={saving || !renameDraft.trim()}
+                  onPress={() => {
+                    void renameMuseum(renameDraft.trim()).then(() => setEditingName(false)).catch(() => undefined);
+                  }}
+                  style={[styles.primary, (saving || !renameDraft.trim()) ? styles.disabled : null]}
+                >
+                  <Text style={styles.primaryText}>{saving ? '保存中' : '保存名字'}</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            <Text style={styles.title}>展厅（22 / 22 全馆开放）</Text>
+
+            <Link href="/self" asChild accessibilityLabel="进入01我馆与人生全景">
+              <Pressable style={styles.selfBanner}>
+                <Text style={styles.cellIndex}>01 · 我 · 人生全景主页</Text>
+                <Text style={styles.cellTitle}>馆长档案、全景统计与大事记</Text>
+                <Text style={styles.cellAction}>查看人生全景 →</Text>
+              </Pressable>
+            </Link>
 
             <View style={styles.grid}>
-              {openHalls.map((hall) => hall && (
-                <Link key={hall.code} href={HALL_ROUTES[hall.code] ?? '/'} asChild accessibilityLabel={`进入${hall.title}`}>
+              {OPEN_MOBILE_HALLS.map((hall) => (
+                <Link key={hall.href} href={hall.href} asChild accessibilityLabel={`进入${hall.title}`}>
                   <Pressable style={styles.cell}>
-                    <Text style={styles.cellIndex}>{String(hall.sortOrder).padStart(2, '0')}</Text>
+                    <Text style={styles.cellIndex}>{hall.num}</Text>
                     <Text style={styles.cellTitle}>{hall.title}</Text>
-                    <Text style={styles.cellAction}>进入</Text>
+                    <Text style={styles.cellAction}>{hall.sub}</Text>
                   </Pressable>
                 </Link>
               ))}
             </View>
 
             <View style={styles.row}>
-              <Text style={styles.rowLabel}>备份</Text>
-              <Link href="/backup" style={styles.rowLink}>导出与恢复</Link>
+              <Text style={styles.rowLabel}>21 时间线</Text>
+              <Link href="/timeline" style={styles.rowLink}>全部记录与快速记录</Link>
+            </View>
+
+            <View style={styles.row}>
+              <Text style={styles.rowLabel}>档案金库</Text>
+              <Link href="/backup" style={styles.rowLink}>本地加密导出与恢复</Link>
             </View>
 
             <Text style={styles.note}>只保存在这台设备上。定期导出备份。</Text>
@@ -147,14 +222,18 @@ const styles = StyleSheet.create({
   },
   disabled: { opacity: 0.5 },
   primaryText: { color: palette.color['action-text'], fontSize: 14, fontWeight: '600', letterSpacing: 1.2 },
-  error: { color: '#e7a593', fontSize: 13, marginTop: 12 },
+  error: { color: palette.color.danger, fontSize: 13, marginTop: 12 },
   note: { color: palette.color.muted, fontSize: 12, lineHeight: 22, marginTop: 28 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 24, borderTopWidth: 1, borderLeftWidth: 1, borderColor: palette.color.border },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 14, borderTopWidth: 1, borderLeftWidth: 1, borderColor: palette.color.border },
+  selfBanner: { marginTop: 20, padding: 16, borderWidth: 1, borderColor: palette.color.cinema, borderRadius: 6, backgroundColor: palette.color.surface },
   cell: { width: '50%', minHeight: 108, padding: 16, borderRightWidth: 1, borderBottomWidth: 1, borderColor: palette.color.border, justifyContent: 'space-between' },
   cellIndex: { color: palette.color.cinema, fontSize: 10, letterSpacing: 2 },
   cellTitle: { color: palette.color.text, fontSize: 20, fontWeight: '500', marginTop: 10 },
   cellAction: { color: palette.color.muted, fontSize: 12, marginTop: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, marginTop: 24, borderTopWidth: 1, borderBottomWidth: 1, borderColor: palette.color.border },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, marginTop: 16, borderTopWidth: 1, borderBottomWidth: 1, borderColor: palette.color.border },
   rowLabel: { color: palette.color.text, fontSize: 14 },
   rowLink: { color: palette.color.action, fontSize: 13, minHeight: 44, textAlignVertical: 'center', marginTop: 8 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  renameToggle: { color: palette.color.muted, fontSize: 12, paddingVertical: 6 },
+  renameBox: { marginTop: 8, marginBottom: 12 },
 });

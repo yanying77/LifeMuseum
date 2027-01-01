@@ -2,6 +2,9 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  experimental: {
+    cpus: 4,
+  },
   // Optional isolated output preserves the existing build cache during local preview.
   distDir: process.env.LIFEMUSEUM_EXHIBITION_PREVIEW === '1'
     ? '.next-exhibition-preview'

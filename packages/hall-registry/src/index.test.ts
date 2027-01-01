@@ -41,6 +41,11 @@ test('unknown hall codes are rejected instead of silently created', () => {
   assert.throws(() => getHallOrThrow('health'), /Unknown hall code/);
 });
 
-test('only implemented halls become default entrances', () => {
-  assert.deepEqual(defaultEntranceCodes(), ['cinema', 'travel']);
+test('only implemented halls become default entrances (capped at 3)', () => {
+  assert.deepEqual(defaultEntranceCodes(), ['cinema', 'travel', 'sports']);
+  assert.equal(
+    HALL_REGISTRY.filter((h) => h.availability === 'available').length,
+    22,
+    'All 22 first-level halls are now open',
+  );
 });

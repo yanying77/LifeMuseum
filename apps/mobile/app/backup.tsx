@@ -19,13 +19,13 @@ import { getMobileStore } from '../src/museum/store-singleton';
 import { pickBackupFile, writeAndShareBackup } from '../src/storage/backup-files';
 
 const STAGE_LABELS: Record<BackupProgress['stage'], string> = {
-  kdf: '正在派生备份密钥',
-  read: '正在读取本地记录',
-  encrypt: '正在加密并写入备份',
-  decrypt: '正在解密备份',
-  validate: '正在校验备份完整性',
-  write: '正在写入媒体文件',
-  restore: '正在恢复数据库',
+  kdf: '正在准备备份',
+  read: '读取记录',
+  encrypt: '加密',
+  decrypt: '解密',
+  validate: '校验',
+  write: '写入媒体',
+  restore: '恢复数据',
 };
 
 type Palette = typeof hallPalette;
@@ -137,7 +137,7 @@ export default function BackupScreen() {
       await refresh();
       setRestored(summary);
       setPending(null);
-      setMessage('恢复完成，页面数据已重新从本地数据库读取。');
+      setMessage('恢复完成');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '恢复失败');
     } finally {
@@ -193,7 +193,7 @@ export default function BackupScreen() {
             accessibilityLabel="确认备份口令"
             style={[styles.input, { color: palette.color.text, backgroundColor: palette.color.canvas, borderColor: palette.color.border }]}
           />
-          <Text style={[styles.hint, { color: palette.color.muted }]}>至少 8 个字符。</Text>
+          <Text style={[styles.hint, { color: palette.color.muted }]}>至少 8 个字符。忘记口令将无法恢复备份。</Text>
           <PrimaryButton label="生成备份文件" disabled={busy !== null} palette={palette} onPress={() => void handleExport()} />
           {exported && <SummaryCard summary={exported} palette={palette} title="备份摘要" />}
         </Section>
@@ -217,7 +217,7 @@ export default function BackupScreen() {
           {pending && (
             <View style={[styles.pendingCard, { backgroundColor: palette.color.canvas, borderColor: palette.color.border }]}>
               <SummaryCard summary={pending.summary} palette={palette} title={`待恢复：${pending.fileName}`} />
-              <PrimaryButton label="确认恢复并替换当前数据" danger disabled={busy !== null} palette={palette} onPress={() => void handleRestore()} />
+              <PrimaryButton label="恢复并替换" danger disabled={busy !== null} palette={palette} onPress={() => void handleRestore()} />
             </View>
           )}
           {restored && <SummaryCard summary={restored} palette={palette} title={`恢复完成：${restored.museumName}`} />}

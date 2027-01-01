@@ -4,7 +4,7 @@ import type {
   LocalStore,
 } from '@lifemuseum/contracts';
 import type { MediaAssetPort, MediaBindingRepository, MediaFilePort, MemoryRepository, TravelRecordRepository } from '@lifemuseum/contracts';
-import { createTravelEvent, createPlaceVisit, type TravelEvent, type PlaceVisit } from '@lifemuseum/domain';
+import { createGeoUnit, createTravelEvent, createPlaceVisit, type GeoCoordinates, type GeoLevel, type TravelEvent, type PlaceVisit } from '@lifemuseum/domain';
 import { importMedia } from './media';
 import {
   createUserGeoRelation,
@@ -45,6 +45,38 @@ export async function persistGeoFixtures(
     }
   });
   return fixtures.length;
+}
+
+/** Creates a user-defined destination on the globe with real coordinates. */
+export async function createCustomGeoUnit(
+  ports: TravelPorts,
+  input: {
+    readonly name: string;
+    readonly countryCode?: string | null;
+    readonly level?: GeoLevel;
+    readonly coordinates: GeoCoordinates;
+    readonly parentId?: string | null;
+  },
+): Promise<GeoUnit> {
+  const name = input.name.trim();
+  if (!name || name.length > 80) throw new RangeError('地点名称需要 1 到 80 个字符');
+  const id = `geo:user:${ports.newId()}`;
+  const unit = createGeoUnit({
+    id,
+    parentId: input.parentId ?? 'geo:world',
+    level: input.level ?? 'place',
+    name,
+    nameNormalized: `${name.toLocaleLowerCase('zh-CN')} ${(input.countryCode ?? '').toLocaleLowerCase()}`.trim(),
+    countryCode: input.countryCode?.trim().toUpperCase().slice(0, 8) || null,
+    providerNamespace: 'user',
+    providerExternalId: id,
+    coordinates: input.coordinates,
+    dataVersion: 'user-v1',
+  });
+  await ports.store.transaction(async (tx) => {
+    await ports.units.upsertFixture(unit, tx);
+  });
+  return unit;
 }
 
 export async function buildTravelSnapshot(ports: TravelPorts, museumId: string): Promise<TravelSnapshot> {
@@ -165,10 +197,11 @@ export async function setTravelTrashed(ports: TravelRecordPorts, input: {
 
 export async function importTravelMedia<Source>(ports: TravelRecordPorts, input: {
   museumId: string; eventId: string; source: Source; files: MediaFilePort<Source>;
-}): Promise<{ assetId: string; reused: boolean }> {
+}): Promise<{ assetId: string; reused: boolean; attached: boolean }> {
   const event = await ports.records.findById(input.eventId);
   if (!event || event.museumId !== input.museumId) throw new Error('无法给不存在或已移除的旅行添加媒体');
   const { asset, reused } = await importMedia(input.museumId, input.source, input.files, ports.mediaAssets);
+  let attached = false;
   await ports.store.transaction(async (tx) => {
     const current = await ports.records.findById(input.eventId);
     if (!current || current.museumId !== input.museumId) throw new Error('旅行已移入垃圾箱，媒体未绑定');
@@ -176,8 +209,35 @@ export async function importTravelMedia<Source>(ports: TravelRecordPorts, input:
     if (bindings.some((binding) => binding.assetId === asset.id)) return;
     await ports.mediaBindings.attach({ id: ports.newId(), museumId: input.museumId, assetId: asset.id,
       entityType: 'travel_event', entityId: input.eventId, role: 'attachment', sortOrder: bindings.length }, tx);
+    attached = true;
   });
-  return { assetId: asset.id, reused };
+  return { assetId: asset.id, reused, attached };
+}
+
+/** Attaches a photo directly to a place so it projects from the 3D Globe immediately. */
+export async function importPlaceMedia<Source>(ports: TravelRecordPorts, input: {
+  museumId: string; geoUnitId: string; source: Source; files: MediaFilePort<Source>; caption?: string;
+}): Promise<{ assetId: string; reused: boolean; attached: boolean }> {
+  const unit = await ports.units.findById(input.geoUnitId);
+  if (!unit) throw new Error('地点不存在');
+  const { asset, reused } = await importMedia(input.museumId, input.source, input.files, ports.mediaAssets);
+  let attached = false;
+  await ports.store.transaction(async (tx) => {
+    const bindings = await ports.mediaBindings.listForEntity('geo_unit', input.geoUnitId);
+    if (bindings.some((binding) => binding.assetId === asset.id)) return;
+    await ports.mediaBindings.attach({
+      id: ports.newId(),
+      museumId: input.museumId,
+      assetId: asset.id,
+      entityType: 'geo_unit',
+      entityId: input.geoUnitId,
+      role: 'attachment',
+      sortOrder: bindings.length,
+      caption: input.caption,
+    }, tx);
+    attached = true;
+  });
+  return { assetId: asset.id, reused, attached };
 }
 
 export interface TravelTimelineEntry {

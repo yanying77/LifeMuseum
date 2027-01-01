@@ -1,6 +1,21 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { bootstrapLocalMuseum } from '@lifemuseum/application';
+import {
+  bootstrapLocalMuseum,
+  listTrashedQuickMemories,
+  listUnifiedTimeline,
+  persistGeoFixtures,
+  recordQuickMemory,
+  recordTravel,
+  recordViewing,
+  renameMuseum,
+  setMemoryTrashed,
+  setWorkRelation,
+  createUserCinemaWork,
+  trashViewing,
+  restoreViewing,
+} from '@lifemuseum/application';
+import { GEO_FIXTURE } from '@lifemuseum/geo-fixture';
 import type { Repositories, SqlLocalStore } from '@lifemuseum/local-store';
 import { createUuidV7 } from '@lifemuseum/local-store';
 import { DEFAULT_MUSEUM_NAME, createLocalProfile } from '@lifemuseum/domain';
@@ -63,7 +78,7 @@ export function runLocalStoreContract(options: ContractOptions): void {
       assert.equal(first.created, true);
       assert.equal(first.museum.name, DEFAULT_MUSEUM_NAME);
       assert.equal(first.museum.visibility, 'private');
-      assert.deepEqual(first.entrances.map((entrance) => entrance.hallCode), ['cinema', 'travel']);
+      assert.deepEqual(first.entrances.map((entrance) => entrance.hallCode), ['cinema', 'travel', 'sports']);
       assert.equal(first.entrances[0]!.entranceState, 'visible');
 
       const second = await bootstrap(handle);
@@ -104,7 +119,7 @@ export function runLocalStoreContract(options: ContractOptions): void {
       const profile = await reopened.repositories.profiles.findPrimary();
       assert.equal(profile?.id, first.profile.id);
       const entrances = await reopened.repositories.halls.listForMuseum(first.museum.id);
-      assert.deepEqual(entrances.map((entrance) => entrance.hallCode), ['cinema', 'travel']);
+      assert.deepEqual(entrances.map((entrance) => entrance.hallCode), ['cinema', 'travel', 'sports']);
     } finally {
       if (reopened) await reopened.dispose();
       else await handle.dispose();
@@ -164,6 +179,135 @@ export function runLocalStoreContract(options: ContractOptions): void {
       );
       assert.equal(Number(after?.row_version), Number(before?.row_version) + 2);
       assert.equal(after?.name, '第二次');
+    } finally {
+      await handle.dispose();
+    }
+  });
+
+  test(`${scope}: renaming a museum validates input and persists across reopen`, async () => {
+    const handle = await options.create();
+    let reopened: StoreHandle | null = null;
+    try {
+      const { museum } = await bootstrap(handle);
+      await assert.rejects(
+        () => renameMuseum({ store: handle.store, museums: handle.repositories.museums }, { museumId: museum.id, name: '   ' }),
+        /between 1 and 100/i,
+      );
+      const updated = await renameMuseum(
+        { store: handle.store, museums: handle.repositories.museums },
+        { museumId: museum.id, name: '  夜航船档案馆  ' },
+      );
+      assert.equal(updated.id, museum.id);
+      assert.equal(updated.name, '夜航船档案馆');
+
+      await handle.store.close();
+      reopened = await handle.reopen();
+      assert.equal((await reopened.repositories.museums.findById(museum.id))?.name, '夜航船档案馆');
+    } finally {
+      if (reopened) await reopened.dispose();
+      else await handle.dispose();
+    }
+  });
+
+  test(`${scope}: unified timeline aggregates cinema, travel and quick memories with synchronized trash`, async () => {
+    const handle = await options.create();
+    try {
+      const { museum, profile } = await bootstrap(handle);
+      const quickPorts = {
+        store: handle.store,
+        memories: handle.repositories.cinema.memories,
+        mediaAssets: handle.repositories.mediaAssets,
+        mediaBindings: handle.repositories.cinema.mediaBindings,
+        newId,
+        now: () => Date.now(),
+      };
+      const cinemaPorts = {
+        ...quickPorts,
+        catalogWorks: handle.repositories.cinema.catalogWorks,
+        relations: handle.repositories.cinema.relations,
+        viewingEvents: handle.repositories.cinema.viewingEvents,
+      };
+      const travelPorts = {
+        store: handle.store,
+        units: handle.repositories.geo.units,
+        relations: handle.repositories.geo.relations,
+        records: handle.repositories.travelRecords,
+        memories: handle.repositories.cinema.memories,
+        mediaAssets: handle.repositories.mediaAssets,
+        mediaBindings: handle.repositories.cinema.mediaBindings,
+        newId,
+      };
+      const timelinePorts = {
+        memories: handle.repositories.cinema.memories,
+        viewingEvents: handle.repositories.cinema.viewingEvents,
+        relations: handle.repositories.cinema.relations,
+        travelRecords: handle.repositories.travelRecords,
+        units: handle.repositories.geo.units,
+        mediaBindings: handle.repositories.cinema.mediaBindings,
+      };
+
+      const quick = await recordQuickMemory(quickPorts, {
+        museumId: museum.id,
+        title: '午后散步',
+        summary: '桂花开了。',
+        occurredAt: Date.parse('2026-10-10T09:00:00Z'),
+        timezoneId: 'Asia/Shanghai',
+      });
+      assert.equal(quick.hallCode, 'life');
+
+      const work = await createUserCinemaWork(cinemaPorts, {
+        title: '夜行列车',
+        workType: 'movie',
+        ownerProfileId: profile.id,
+      });
+      const relation = await setWorkRelation(cinemaPorts, {
+        museumId: museum.id,
+        catalogWorkId: work.id,
+        state: 'watched',
+      });
+      const viewing = await recordViewing(cinemaPorts, {
+        relationId: relation.id,
+        museumId: museum.id,
+        workTitle: work.title,
+        watchedAt: Date.parse('2026-10-12T12:00:00Z'),
+        timezoneId: 'Asia/Shanghai',
+        venue: '资料馆',
+        reviewText: '结尾很安静。',
+      });
+
+      await persistGeoFixtures(travelPorts, GEO_FIXTURE);
+      await recordTravel(travelPorts, {
+        museumId: museum.id,
+        title: '江南秋行',
+        startedOn: '2026-10-05',
+        endedOn: '2026-10-07',
+        timezoneId: 'Asia/Shanghai',
+        note: '走走停停。',
+        visits: [
+          { geoUnitId: 'geo:cn-sh-city', visitedOn: '2026-10-05', note: '外滩' },
+          { geoUnitId: 'geo:cn-zj-hz', visitedOn: '2026-10-06', note: '西湖' },
+        ],
+      });
+
+      // Child place_visit memories must roll up into the single travel entry.
+      const unified = await listUnifiedTimeline(timelinePorts, museum.id);
+      assert.equal(unified.length, 3);
+      assert.deepEqual(unified.map((item) => item.source), ['cinema', 'memory', 'travel']);
+      assert.deepEqual(unified[2]?.placeNames, ['上海市区', '杭州市']);
+
+      // Trashing a cinema viewing hides its linked memory from unified timeline; restoring brings it back.
+      await trashViewing(cinemaPorts, viewing.event.id);
+      assert.equal((await listUnifiedTimeline(timelinePorts, museum.id)).length, 2);
+      assert.equal((await listTrashedQuickMemories(timelinePorts, museum.id)).length, 0);
+      await restoreViewing(cinemaPorts, viewing.event.id);
+      assert.equal((await listUnifiedTimeline(timelinePorts, museum.id)).length, 3);
+
+      // Trashing and restoring a quick memory updates both unified timeline and quick trash.
+      await setMemoryTrashed(quickPorts, { museumId: museum.id, memoryId: quick.id, trashed: true });
+      assert.equal((await listUnifiedTimeline(timelinePorts, museum.id)).length, 2);
+      assert.equal((await listTrashedQuickMemories(timelinePorts, museum.id)).length, 1);
+      await setMemoryTrashed(quickPorts, { museumId: museum.id, memoryId: quick.id, trashed: false });
+      assert.equal((await listUnifiedTimeline(timelinePorts, museum.id)).length, 3);
     } finally {
       await handle.dispose();
     }

@@ -11,9 +11,25 @@ import { readFileSync } from 'node:fs';
  * scan is the cheapest way to stop them from creeping back into user surfaces.
  */
 const PAGES = [
+  '../app/self/page.tsx',
   '../app/cinema/page.tsx',
+  '../app/novel/page.tsx',
+  '../app/music/page.tsx',
+  '../app/gaming/page.tsx',
   '../app/travel/page.tsx',
+  '../app/lifelight/page.tsx',
+  '../app/studio/page.tsx',
+  '../app/food/page.tsx',
+  '../app/objects/page.tsx',
+  '../app/work/page.tsx',
+  '../app/events/page.tsx',
+  '../app/pets/page.tsx',
+  '../app/social/page.tsx',
+  '../app/life/page.tsx',
+  '../app/experience/page.tsx',
+  '../app/wishes/page.tsx',
   '../app/backup/page.tsx',
+  '../app/timeline/page.tsx',
   '../src/museum/travel-journal.tsx',
 ] as const;
 
@@ -47,7 +63,7 @@ test('hall pages carry no engineering notes as visible copy', () => {
 });
 
 test('hall pages share one shell instead of hand-built headers', () => {
-  for (const page of PAGES.slice(0, 3)) {
+  for (const page of PAGES.slice(0, 19)) {
     const text = source(page);
     assert.match(text, /from '\.\.\/\.\.\/src\/museum\/hall-shell'/, `${page} does not use the shared hall shell`);
     assert.ok(!text.includes('site-header'), `${page} still builds its own header`);

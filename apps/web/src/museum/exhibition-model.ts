@@ -1,16 +1,66 @@
-import type { TimelineEntry, TravelTimelineEntry } from '@lifemuseum/application';
-import type { GeoUnit, UserGeoRelation } from '@lifemuseum/domain';
+import type {
+  FoodEntry,
+  GameEntry,
+  LifeLightBoardItem,
+  MusicEntry,
+  NovelEntry,
+  StudioWorkEntry,
+  TimelineEntry,
+  TravelTimelineEntry,
+} from '@lifemuseum/application';
+import type {
+  ActivityRelationState,
+  GeoUnit,
+  LifeLightHallCode,
+  LifeLightLevel,
+  UserGeoRelation,
+} from '@lifemuseum/domain';
 
-export type ExhibitionRoom = 'lobby' | 'cinema' | 'travel';
+export type ExhibitionRoom =
+  | 'lobby'
+  | 'cinema'
+  | 'novel'
+  | 'music'
+  | 'gaming'
+  | 'travel'
+  | 'food'
+  | 'lifelight'
+  | 'studio';
 export interface PlaceExhibit { id: string; name: string; visits: number; travelIds: readonly string[] }
+export interface LifeLightExhibit {
+  readonly id: string;
+  readonly name: string;
+  readonly hallCode: LifeLightHallCode;
+  readonly historicalPresence: number;
+  readonly currentVitality: number;
+  readonly recordCount: number;
+  readonly level: LifeLightLevel;
+  readonly relationState: ActivityRelationState | null;
+}
 export interface ExhibitionSnapshot {
   cinema: readonly TimelineEntry[];
+  novel: readonly NovelEntry[];
+  music: readonly MusicEntry[];
+  gaming: readonly GameEntry[];
   travel: readonly TravelTimelineEntry[];
+  food: readonly FoodEntry[];
   places: readonly PlaceExhibit[];
+  lifelight: readonly LifeLightBoardItem[];
+  lights: readonly LifeLightExhibit[];
+  studio: readonly StudioWorkEntry[];
+  hallMemoryCounts: Readonly<Record<string, number>>;
 }
 
 export const ROOM_LABELS: Record<ExhibitionRoom, string> = {
-  lobby: '展馆大厅', cinema: '放映厅', travel: '旅行展台',
+  lobby: '展馆大厅',
+  cinema: '放映厅',
+  novel: '小说书房',
+  music: '音乐唱片室',
+  gaming: '街机卡带室',
+  travel: '旅行展台',
+  food: '风味手帐台',
+  lifelight: '生命之光',
+  studio: '光影画廊',
 };
 
 /** An exhibit collection, not geographic positioning or inferred visit counts. */
@@ -40,6 +90,22 @@ export function buildPlaceExhibits(
     result.set(entry.id, entry);
   }
   return [...result.values()].map((place) => ({ ...place, travelIds: [...place.travelIds] }));
+}
+
+/** Projects only real user-lit or spark activities onto the 3D LifeLight wall; never fabricates lights. */
+export function buildLifeLightExhibits(items: readonly LifeLightBoardItem[]): readonly LifeLightExhibit[] {
+  return items
+    .filter((item) => item.light.level !== 'unlit')
+    .map((item) => ({
+      id: item.activity.id,
+      name: item.activity.name,
+      hallCode: item.activity.hallCode,
+      historicalPresence: item.light.historicalPresence,
+      currentVitality: item.light.currentVitality,
+      recordCount: item.light.recordCount,
+      level: item.light.level,
+      relationState: item.relation?.relationState ?? null,
+    }));
 }
 
 export function formatViewingDate(timestamp: number): string {

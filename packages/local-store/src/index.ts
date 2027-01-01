@@ -34,4 +34,10 @@ export {
   createGeoRepositories,
   createGeoUnitRepository,
 } from './geo';
+export {
+  createActivityRecordRepository,
+  createActivityRepository,
+  createLifeLightRepositories,
+  createUserActivityRelationRepository,
+} from './lifelight';
 export { createMediaAssetPort } from './media-assets';

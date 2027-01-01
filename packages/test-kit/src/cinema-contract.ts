@@ -10,6 +10,7 @@ import {
   persistCatalogResult,
   recordViewing,
   restoreViewing,
+  setWorkRating,
   setWorkRelation,
   trashViewing,
 } from '@lifemuseum/application';
@@ -156,6 +157,14 @@ export function runCinemaContract(options: CinemaContractOptions): void {
       const first = await setWorkRelation(ports, { museumId: museum.id, catalogWorkId: work.id, state: 'watched' });
       const second = await setWorkRelation(ports, { museumId: museum.id, catalogWorkId: work.id, state: 'watched' });
       assert.equal(second.id, first.id);
+      const rated = await setWorkRating(ports, { museumId: museum.id, catalogWorkId: work.id, rating: 9 });
+      assert.equal(rated.personalRating, 9);
+      await assert.rejects(
+        () => setWorkRating(ports, { museumId: museum.id, catalogWorkId: work.id, rating: 11 }),
+        /between 1 and 10/i,
+      );
+      const cleared = await setWorkRating(ports, { museumId: museum.id, catalogWorkId: work.id, rating: null });
+      assert.equal(cleared.personalRating, null);
       const mine = await ports.relations.listMuseumWorks(museum.id);
       assert.equal(mine.length, 1);
     } finally {

@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { bootstrapLocalMuseum } from '@lifemuseum/application';
+import { bootstrapLocalMuseum, renameMuseum as renameMuseumUseCase } from '@lifemuseum/application';
 import type { HallEntrance } from '@lifemuseum/contracts';
 import type { LocalProfile, Museum } from '@lifemuseum/domain';
 import { createWebId } from '../storage/pglite-store';
@@ -17,6 +17,7 @@ export interface MuseumContextValue {
   readonly entrances: readonly HallEntrance[];
   readonly saving: boolean;
   createMuseum(name: string): Promise<void>;
+  renameMuseum(name: string): Promise<void>;
   refresh(): Promise<void>;
 }
 
@@ -105,9 +106,28 @@ export function MuseumProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const renameMuseum = useCallback(async (name: string) => {
+    if (!museum) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const handle = await getWebStore();
+      const updated = await renameMuseumUseCase(
+        { store: handle.store, museums: handle.repositories.museums },
+        { museumId: museum.id, name },
+      );
+      setMuseum(updated);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '改名失败');
+      throw cause;
+    } finally {
+      setSaving(false);
+    }
+  }, [museum]);
+
   const value = useMemo(
-    () => ({ status, error, profile, museum, entrances, saving, createMuseum, refresh }),
-    [status, error, profile, museum, entrances, saving, createMuseum, refresh],
+    () => ({ status, error, profile, museum, entrances, saving, createMuseum, renameMuseum, refresh }),
+    [status, error, profile, museum, entrances, saving, createMuseum, renameMuseum, refresh],
   );
 
   return <MuseumContext.Provider value={value}>{children}</MuseumContext.Provider>;

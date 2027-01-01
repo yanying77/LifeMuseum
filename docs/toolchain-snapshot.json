@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-10",
+  "capturedAt": "2027-01-01",
   "node": "24.21.0",
   "pnpm": "10.17.1",
   "typescript": "6.0.3",
@@ -18,7 +18,7 @@
   "nativeBuildStatus": "baseline-9e74cbf-built; current-code-android-js-bundle-exported; development-build-with-image-picker-required; device-runtime-not-tested",
   "webStorageSpike": "pglite-idb-chromium-subset-passed; cross-browser-gate-not-tested",
   "nodeArchiveSha256": "158f7685b44de51f6c0df1d153526cbcd3e1bc739a8dfc607721cef75de9e541",
-  "lockfileSha256": "1932aab853b269b86c9412b63006d5e960cf25877dd837153e9fbf6d909a24e4",
+  "lockfileSha256": "ff911a74e9b0964d85f11a43548181d7aa7dd56c79ba3b1e92b3958fca22ba8c",
   "localStore": "sqlite-v0-shared-contract-passed; pglite-v0-shared-contract-passed",
   "cinemaVerticalSlice": "sqlite-and-pglite-cinema-contracts-passed; web-browser-smoke-passed; mobile-ui-bundled-not-device-tested",
   "encryptedBackup": "lifemuseum-v1-argon2id-aes256gcm; sqlite-and-pglite-backup-contracts-passed; device-file-flow-not-tested",

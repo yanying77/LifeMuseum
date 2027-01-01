@@ -59,7 +59,9 @@ test('spatial exhibition UI text, secondary text and control boundaries have suf
     const scene = native[theme].scene;
     for (const [foreground, background, minimum] of [
       ['text', 'canvas', 4.5], ['text', 'panel', 4.5], ['muted', 'panel', 4.5],
-      ['canvas', 'screen', 4.5], ['border', 'panel', 3],
+      ['canvas', 'screen', 4.5], ['action-text', 'screen', 4.5], ['danger', 'canvas', 4.5],
+      ['danger', 'panel', 4.5], ['danger-text', 'danger-bg', 4.5], ['ok', 'canvas', 4.5],
+      ['teal-bright', 'canvas', 4.5], ['border', 'panel', 3],
     ]) {
       const a = luminance(scene[foreground]), b = luminance(scene[background]);
       const ratio = (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
